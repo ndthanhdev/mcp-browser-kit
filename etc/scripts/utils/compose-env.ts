@@ -7,6 +7,9 @@ import fse from "fs-extra";
 /** Container port of the promptfoo UI in etc/docker/docker-compose.yml. */
 export const PROMPTFOO_UI_PORT = 15_500;
 
+/** Container port of Storybook in etc/docker/docker-compose.yml. */
+export const STORYBOOK_PORT = 6006;
+
 /**
  * Optional variables compose takes from the root `.env`: the UID/GID of the
  * container's `dev` user (defaulting to 1000) and the eval LLM settings, which

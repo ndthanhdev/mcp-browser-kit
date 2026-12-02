@@ -19,7 +19,7 @@ tasks:
   storybook-dev:
     toolchain: node
     preset: server
-    script: storybook dev -p 6006 --no-open
+    command: storybook dev -p 6006 --no-open
     inputs:
     - '@group(storybook-config)'
     - '@group(storybook-stories)'
