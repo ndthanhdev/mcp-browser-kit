@@ -7,11 +7,14 @@ const bounce = keyframes`
 	40% { opacity: 1; transform: translateY(-3px); }
 `;
 
-const dotDelays = [
-	"0ms",
-	"160ms",
-	"320ms",
+const dots = [
+	0,
+	1,
+	2,
 ];
+
+/** Gap between neighbouring dots, as a fraction of one loop cycle. */
+const dotStagger = 2 / 15;
 
 /** Shown between `turn-started` and the first assistant text of a turn. */
 export const TypingIndicator = () => (
@@ -29,17 +32,21 @@ export const TypingIndicator = () => (
 				gap: 0.5,
 			}}
 		>
-			{dotDelays.map((delay) => (
+			{dots.map((dot) => (
 				<Box
-					key={delay}
-					sx={{
+					key={dot}
+					sx={({ motion: { loop } }) => ({
 						width: 6,
 						height: 6,
 						borderRadius: "50%",
 						bgcolor: "text.secondary",
-						animation: `${bounce} 1.2s infinite ease-in-out`,
-						animationDelay: delay,
-					}}
+						// Reduced motion zeroes the loop; the dots then simply stay put.
+						animation:
+							loop.duration > 0
+								? `${bounce} ${loop.duration}ms ${loop.easing} infinite`
+								: "none",
+						animationDelay: `${loop.delay + loop.duration * dotStagger * dot}ms`,
+					})}
 				/>
 			))}
 		</Box>

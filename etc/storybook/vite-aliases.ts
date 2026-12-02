@@ -32,12 +32,24 @@ export const storybookAliases: Record<string, string> = {
 	"@mcp-browser-kit/core-feature-flags": fromRoot(
 		"packages/core-feature-flags/src/index.ts",
 	),
+	"@mcp-browser-kit/core-extension/output-ports": fromRoot(
+		"packages/core-extension/src/output-ports/index.ts",
+	),
 	"@mcp-browser-kit/core-extension": fromRoot(
 		"packages/core-extension/src/index.ts",
 	),
+	"@mcp-browser-kit/extension-driven-llm-provider": fromRoot(
+		"packages/extension-driven-llm-provider/src/index.ts",
+	),
 	"@mcp-browser-kit/core-utils": fromRoot("packages/core-utils/src/index.ts"),
 	"@mcp-browser-kit/types": fromRoot("packages/types/src/index.ts"),
-	"@mcp-browser-kit/branding": fromRoot("etc/branding"),
+	"@mcp-browser-kit/branding": fromRoot("packages/branding/src/index.ts"),
+
+	// The real polyfill throws on import outside an extension. Stories only reach
+	// it through `extension-driven-llm-provider`, whose own stub is enough.
+	"webextension-polyfill": fromRoot(
+		"packages/extension-driven-llm-provider/src/testing/webextension-polyfill-stub.ts",
+	),
 
 	// `@/*` is ext-wxt's own srcDir alias (see apps/ext-wxt/tsconfig.json). It is
 	// global here because ext-wxt is the only project using it. If a second app

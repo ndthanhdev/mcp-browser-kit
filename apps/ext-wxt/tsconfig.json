@@ -12,9 +12,6 @@
 			"@/*": [
 				"./*"
 			],
-			"@mcp-browser-kit/branding/*": [
-				"../../etc/branding/*"
-			],
 			"@mcp-browser-kit/extension-driven-browser-driver": [
 				"../../packages/extension-driven-browser-driver/src/index.ts"
 			],
@@ -80,15 +77,33 @@
 			],
 			"@mcp-browser-kit/types/*": [
 				"../../packages/types/src/*"
+			],
+			"@mcp-browser-kit/branding": [
+				"../../packages/branding/src/index.ts"
+			],
+			"@mcp-browser-kit/branding/*": [
+				"../../packages/branding/src/*"
 			]
 		}
 	},
 	"references": [
 		{
-			"path": "../../packages/helper-extension-keep-alive"
+			"path": "../../packages/branding"
 		},
 		{
-			"path": "../../packages/helper-extension-tab-lifecycle"
+			"path": "../../packages/core-extension"
+		},
+		{
+			"path": "../../packages/core-feature-flags"
+		},
+		{
+			"path": "../../packages/core-utils"
+		},
+		{
+			"path": "../../packages/driven-feature-flags"
+		},
+		{
+			"path": "../../packages/driven-logger-factory"
 		},
 		{
 			"path": "../../packages/extension-driven-browser-driver"
@@ -100,19 +115,10 @@
 			"path": "../../packages/extension-driving-agent-rpc"
 		},
 		{
-			"path": "../../packages/driven-logger-factory"
+			"path": "../../packages/helper-extension-keep-alive"
 		},
 		{
-			"path": "../../packages/core-extension"
-		},
-		{
-			"path": "../../packages/driven-feature-flags"
-		},
-		{
-			"path": "../../packages/core-feature-flags"
-		},
-		{
-			"path": "../../packages/core-utils"
+			"path": "../../packages/helper-extension-tab-lifecycle"
 		},
 		{
 			"path": "../../packages/types"

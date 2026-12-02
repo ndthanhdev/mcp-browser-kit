@@ -1,0 +1,46 @@
+{
+	"$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
+	"motion": {
+		"$type": "transition",
+		"feedback": {
+			"$description": "Hover, press and toggle state changes.",
+			"$value": {
+				"duration": "{duration.fast-01}",
+				"delay": "{duration.none}",
+				"timingFunction": "{easing.standard}"
+			}
+		},
+		"enter": {
+			"$description": "Elements appearing: menus, tooltips, new messages.",
+			"$value": {
+				"duration": "{duration.moderate-01}",
+				"delay": "{duration.none}",
+				"timingFunction": "{easing.decelerate}"
+			}
+		},
+		"exit": {
+			"$description": "Elements leaving; shorter than enter so dismissal feels snappy.",
+			"$value": {
+				"duration": "{duration.fast-02}",
+				"delay": "{duration.none}",
+				"timingFunction": "{easing.accelerate}"
+			}
+		},
+		"move": {
+			"$description": "Position or size changes: expand/collapse, panel slide.",
+			"$value": {
+				"duration": "{duration.moderate-02}",
+				"delay": "{duration.none}",
+				"timingFunction": "{easing.standard}"
+			}
+		},
+		"loop": {
+			"$description": "One cycle of a repeating ambient indicator: typing dots, pulses.",
+			"$value": {
+				"duration": "{duration.slow-01}",
+				"delay": "{duration.none}",
+				"timingFunction": "{easing.symmetric}"
+			}
+		}
+	}
+}

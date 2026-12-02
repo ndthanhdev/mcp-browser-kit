@@ -1,0 +1,51 @@
+{
+	"$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
+	"color": {
+		"$type": "color",
+		"primary": {
+			"$value": "{color.emerald.600}"
+		},
+		"secondary": {
+			"$value": "{color.violet.600}"
+		},
+		"success": {
+			"$value": "{color.green.600}"
+		},
+		"warning": {
+			"$value": "{color.amber.600}"
+		},
+		"danger": {
+			"$value": "{color.red.600}"
+		},
+		"info": {
+			"$value": "{color.sky.700}"
+		},
+		"background": {
+			"$value": "{color.frost.0}"
+		},
+		"surface": {
+			"$value": "{color.frost.50}"
+		},
+		"surface-elevated": {
+			"$value": "{color.frost.0}"
+		},
+		"border": {
+			"$value": "{color.frost.200}"
+		},
+		"text-primary": {
+			"$value": "{color.frost.900}"
+		},
+		"text-secondary": {
+			"$value": "{color.frost.600}"
+		},
+		"text-inverse": {
+			"$value": "{color.frost.0}"
+		},
+		"link": {
+			"$value": "{color.emerald.600}"
+		},
+		"focus-ring": {
+			"$value": "{color.emerald.400}"
+		}
+	}
+}

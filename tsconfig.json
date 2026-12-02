@@ -55,6 +55,9 @@
 			"path": "./etc/storybook"
 		},
 		{
+			"path": "./packages/branding"
+		},
+		{
 			"path": "./packages/core-extension"
 		},
 		{

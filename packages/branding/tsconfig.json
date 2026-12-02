@@ -1,0 +1,26 @@
+{
+	"extends": "../../tsconfig.options.json",
+	"include": [
+		"*.ts",
+		"plugins/**/*.ts",
+		"src/**/*.ts",
+		"stories/**/*.ts",
+		"stories/**/*.tsx",
+		"tokens/*.json"
+	],
+	"compilerOptions": {
+		"outDir": "../../.moon/cache/types/packages/branding",
+		"moduleResolution": "bundler",
+		"allowImportingTsExtensions": true,
+		"jsx": "react-jsx",
+		"lib": [
+			"ESNext",
+			"DOM",
+			"DOM.Iterable"
+		],
+		"types": [
+			"node",
+			"vite/client"
+		]
+	}
+}

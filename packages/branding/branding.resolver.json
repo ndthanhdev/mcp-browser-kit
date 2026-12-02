@@ -1,0 +1,70 @@
+{
+	"$schema": "https://www.designtokens.org/schemas/2025.10/resolver.json",
+	"name": "MCP Browser Kit",
+	"version": "2025.10",
+	"description": "Brand design tokens. Run `moon run branding:terrazzo-build` after editing anything under tokens/.",
+	"sets": {
+		"foundation": {
+			"description": "Values that hold in every context: raw palettes, state opacities, durations and easing curves.",
+			"sources": [
+				{
+					"$ref": "tokens/color-primitive.tokens.json"
+				},
+				{
+					"$ref": "tokens/opacity.tokens.json"
+				},
+				{
+					"$ref": "tokens/motion-primitive.tokens.json"
+				}
+			]
+		}
+	},
+	"modifiers": {
+		"theme": {
+			"description": "Colour theme. Only touches semantic color.* tokens.",
+			"contexts": {
+				"light": [
+					{
+						"$ref": "tokens/color-light.tokens.json"
+					}
+				],
+				"dark": [
+					{
+						"$ref": "tokens/color-dark.tokens.json"
+					}
+				]
+			},
+			"default": "light"
+		},
+		"motion-preference": {
+			"description": "The user's motion preference. Only touches motion.* tokens.",
+			"contexts": {
+				"default": [
+					{
+						"$ref": "tokens/motion-default.tokens.json"
+					}
+				],
+				"reduced": [
+					{
+						"$ref": "tokens/motion-default.tokens.json"
+					},
+					{
+						"$ref": "tokens/motion-reduced.tokens.json"
+					}
+				]
+			},
+			"default": "default"
+		}
+	},
+	"resolutionOrder": [
+		{
+			"$ref": "#/sets/foundation"
+		},
+		{
+			"$ref": "#/modifiers/theme"
+		},
+		{
+			"$ref": "#/modifiers/motion-preference"
+		}
+	]
+}

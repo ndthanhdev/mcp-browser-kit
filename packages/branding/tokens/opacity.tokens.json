@@ -1,0 +1,21 @@
+{
+	"$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
+	"opacity": {
+		"$type": "number",
+		"state": {
+			"$description": "Alpha applied to a semantic colour to derive its interaction states.",
+			"hover": {
+				"$value": 0.08
+			},
+			"selected": {
+				"$value": 0.12
+			},
+			"focus-visible": {
+				"$value": 0.3
+			},
+			"outlined-border": {
+				"$value": 0.5
+			}
+		}
+	}
+}

@@ -17,7 +17,8 @@
 			"!**/.output",
 			"!**/.react-router",
 			"!**/build",
-			"!**/dist"
+			"!**/dist",
+			"!**/packages/branding/src/generated"
 		]
 	},
 	"formatter": {

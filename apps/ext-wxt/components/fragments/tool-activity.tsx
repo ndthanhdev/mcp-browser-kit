@@ -64,9 +64,10 @@ export const ToolActivity = ({ item, expanded }: ToolActivityProps) => {
 				<IconButton
 					size="small"
 					aria-label={expanded ? "Hide tool detail" : "Show tool detail"}
-					sx={{
+					sx={(theme) => ({
 						transform: expanded ? "rotate(180deg)" : "none",
-					}}
+						transition: theme.transitions.create("transform"),
+					})}
 				>
 					<ExpandMoreIcon fontSize="small" />
 				</IconButton>

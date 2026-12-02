@@ -10,10 +10,12 @@ dependsOn:
 # Storybook reads its source directly, and its tsconfig is WXT-owned (not
 # `composite`), so it cannot be a TypeScript project reference. Its `@/*` alias
 # is covered by the `paths` entry in tsconfig.json instead.
+- branding
 - core-extension
 - core-feature-flags
 - core-utils
 - driven-feature-flags
+- extension-driven-llm-provider
 - types
 tags:
 - biome

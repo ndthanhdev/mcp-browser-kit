@@ -1,0 +1,35 @@
+{
+	"$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
+	"motion": {
+		"$type": "transition",
+		"$description": "prefers-reduced-motion: spatial and repeating motion becomes an instant change. feedback is kept, it only fades colour.",
+		"enter": {
+			"$value": {
+				"duration": "{duration.none}",
+				"delay": "{duration.none}",
+				"timingFunction": "{easing.linear}"
+			}
+		},
+		"exit": {
+			"$value": {
+				"duration": "{duration.none}",
+				"delay": "{duration.none}",
+				"timingFunction": "{easing.linear}"
+			}
+		},
+		"move": {
+			"$value": {
+				"duration": "{duration.none}",
+				"delay": "{duration.none}",
+				"timingFunction": "{easing.linear}"
+			}
+		},
+		"loop": {
+			"$value": {
+				"duration": "{duration.none}",
+				"delay": "{duration.none}",
+				"timingFunction": "{easing.linear}"
+			}
+		}
+	}
+}

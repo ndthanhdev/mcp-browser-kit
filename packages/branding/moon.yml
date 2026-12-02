@@ -1,0 +1,9 @@
+$schema: https://moonrepo.dev/schemas/project.json
+language: typescript
+project:
+  description: Brand design tokens (DTCG 2025.10) and the CSS/TS generated from them
+  title: '@mcp-browser-kit/branding'
+tags:
+- terrazzo
+toolchains:
+  default: node
