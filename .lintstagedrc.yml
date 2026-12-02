@@ -1,2 +1,4 @@
 "*.{js,jsx,ts,tsx,json,jsonc}":
-  - biome check --write 
+  # Staged files can be ignored by biome.jsonc (e.g. generated brand tokens);
+  # without this flag a commit touching only those would fail the hook.
+  - biome check --write --no-errors-on-unmatched

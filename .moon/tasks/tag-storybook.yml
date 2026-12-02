@@ -13,6 +13,16 @@ fileGroups:
   - /packages/*/**/*.stories.ts
   - /packages/*/**/*.stories.tsx
   - /packages/*/**/*.mdx
+  storybook-sources:
+  # What the stories render: components, the theme and the brand tokens they
+  # consume, and any workspace package source reached through vite-aliases.ts.
+  # Without these, editing a component or token leaves a stale cached build.
+  - /apps/*/**/*.ts
+  - /apps/*/**/*.tsx
+  - /packages/*/src/**/*
+  - /packages/*/stories/**/*
+  - /packages/*/logos/**/*
+  - '!/apps/*/.wxt/**/*'
   storybook-output:
   - target/storybook/**/*
 tasks:
@@ -23,12 +33,14 @@ tasks:
     inputs:
     - '@group(storybook-config)'
     - '@group(storybook-stories)'
+    - '@group(storybook-sources)'
   storybook-build:
     toolchain: node
     script: storybook build -o target/storybook
     inputs:
     - '@group(storybook-config)'
     - '@group(storybook-stories)'
+    - '@group(storybook-sources)'
     outputs:
     - '@group(storybook-output)'
 inheritedBy:

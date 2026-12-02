@@ -1,84 +1,32 @@
-import colors from "@mcp-browser-kit/branding/colors.json";
-
 /**
- * Brand design tokens, read straight from `etc/branding/colors.json` — the
- * declared source of truth. Nothing here restates a hex value, so the palette
- * cannot drift from the brand definition.
- *
- * Semantic values in that file may reference a primitive by path, written as
- * `{primitive.emerald.600}`. Those references are resolved below.
+ * Brand design tokens, resolved from `packages/branding/tokens` (DTCG 2025.10)
+ * by `moon run branding:tokens-build`. Nothing here restates a value, so the
+ * palette cannot drift from the brand definition.
  */
+import {
+	type BrandColors,
+	colorSchemes,
+	type MotionTimings,
+	motion,
+	opacity,
+} from "@mcp-browser-kit/branding";
 
-/** The set of state slots each semantic token carries. */
-export interface BrandTokenStates {
-	main: string;
-	hover: string;
-	selected: string;
-	focusVisible: string;
-	outlinedBorder: string;
-}
+export type {
+	BrandColorName,
+	BrandColors,
+	MotionName,
+	MotionTiming,
+	MotionTimings,
+} from "@mcp-browser-kit/branding";
 
-/** Semantic token names defined by the brand. */
-export type BrandTokenName =
-	| "primary"
-	| "secondary"
-	| "success"
-	| "warning"
-	| "danger"
-	| "background"
-	| "surface"
-	| "surfaceElevated"
-	| "border"
-	| "textPrimary"
-	| "textSecondary"
-	| "textInverse"
-	| "link"
-	| "focusRing";
+export const lightTokens: BrandColors = colorSchemes.light;
+export const darkTokens: BrandColors = colorSchemes.dark;
 
-export type BrandTokens = Record<BrandTokenName, BrandTokenStates>;
+/** Alpha applied to a brand colour to derive its hover/selected/focus states. */
+export const stateOpacity = opacity.state;
 
-const referencePattern = /^\{([^}]+)\}$/;
+/** The user's motion preference, mirroring the resolver's `motion-preference` modifier. */
+export type MotionPreference = "default" | "reduced";
 
-/**
- * Resolve a `{primitive.hue.shade}` reference against the primitive palette.
- * Literal values (already `#rrggbb` or `rgba(...)`) pass through untouched.
- */
-const resolveReference = (value: string): string => {
-	const reference = referencePattern.exec(value);
-	if (!reference?.[1]) {
-		return value;
-	}
-
-	const resolved = reference[1]
-		.split(".")
-		.reduce<unknown>(
-			(node, segment) =>
-				typeof node === "object" && node !== null
-					? (node as Record<string, unknown>)[segment]
-					: undefined,
-			colors,
-		);
-
-	if (typeof resolved !== "string") {
-		throw new Error(`Unresolvable brand token reference: ${value}`);
-	}
-
-	return resolved;
-};
-
-const resolveScheme = (scheme: Record<string, BrandTokenStates>): BrandTokens =>
-	Object.fromEntries(
-		Object.entries(scheme).map(([name, states]) => [
-			name,
-			{
-				main: resolveReference(states.main),
-				hover: resolveReference(states.hover),
-				selected: resolveReference(states.selected),
-				focusVisible: resolveReference(states.focusVisible),
-				outlinedBorder: resolveReference(states.outlinedBorder),
-			},
-		]),
-	) as BrandTokens;
-
-export const lightTokens = resolveScheme(colors.semantic.light);
-export const darkTokens = resolveScheme(colors.semantic.dark);
+export const motionTokens: Readonly<Record<MotionPreference, MotionTimings>> =
+	motion;

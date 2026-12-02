@@ -1,0 +1,85 @@
+{
+	"$schema": "https://www.designtokens.org/schemas/2025.10/format.json",
+	"duration": {
+		"$type": "duration",
+		"none": {
+			"$value": {
+				"value": 0,
+				"unit": "ms"
+			}
+		},
+		"fast-01": {
+			"$value": {
+				"value": 100,
+				"unit": "ms"
+			}
+		},
+		"fast-02": {
+			"$value": {
+				"value": 150,
+				"unit": "ms"
+			}
+		},
+		"moderate-01": {
+			"$value": {
+				"value": 200,
+				"unit": "ms"
+			}
+		},
+		"moderate-02": {
+			"$value": {
+				"value": 300,
+				"unit": "ms"
+			}
+		},
+		"slow-01": {
+			"$value": {
+				"value": 1200,
+				"unit": "ms"
+			}
+		}
+	},
+	"easing": {
+		"$type": "cubicBezier",
+		"linear": {
+			"$value": [
+				0,
+				0,
+				1,
+				1
+			]
+		},
+		"standard": {
+			"$value": [
+				0.4,
+				0,
+				0.2,
+				1
+			]
+		},
+		"decelerate": {
+			"$value": [
+				0,
+				0,
+				0.2,
+				1
+			]
+		},
+		"accelerate": {
+			"$value": [
+				0.4,
+				0,
+				1,
+				1
+			]
+		},
+		"symmetric": {
+			"$value": [
+				0.42,
+				0,
+				0.58,
+				1
+			]
+		}
+	}
+}

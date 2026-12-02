@@ -17,6 +17,12 @@ export default {
 		"@storybook/addon-docs",
 		"@storybook/addon-a11y",
 	],
+	typescript: {
+		// The default Babel-based `react-docgen` follows prop types into workspace
+		// packages and cannot parse their legacy decorators (`@injectable()`
+		// before `export class`). The TypeScript-based one reads them fine.
+		reactDocgen: "react-docgen-typescript",
+	},
 	stories: [
 		"../../../apps/*/**/*.mdx",
 		"../../../apps/*/**/*.stories.@(ts|tsx)",

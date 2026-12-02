@@ -71,6 +71,7 @@ const readSavedChromiumPrefs = (profile: string) => {
 
 /** Workspace packages the extension imports, directly or transitively. */
 const workspacePackages = [
+	"branding",
 	"core-extension",
 	"core-feature-flags",
 	"core-utils",
@@ -157,8 +158,8 @@ export default defineConfig({
 	vite: () => ({
 		server: {
 			fs: {
-				// `wxt dev` serves from this app dir; the branding tokens live at the
-				// workspace root, which Vite would otherwise refuse to read.
+				// `wxt dev` serves from this app dir; the aliased workspace package
+				// sources live outside it, which Vite would otherwise refuse to read.
 				allow: [
 					path.resolve(__dirname, "../.."),
 				],
@@ -169,14 +170,6 @@ export default defineConfig({
 			// doesn't read tsconfig `paths`.
 			alias: [
 				...workspacePackages.flatMap(aliasToSource),
-				{
-					find: /^@mcp-browser-kit\/branding$/,
-					replacement: path.resolve(__dirname, "../../etc/branding"),
-				},
-				{
-					find: /^@mcp-browser-kit\/branding\/(.*)$/,
-					replacement: `${path.resolve(__dirname, "../../etc/branding")}/$1`,
-				},
 			],
 		},
 	}),

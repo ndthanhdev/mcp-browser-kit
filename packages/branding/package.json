@@ -1,0 +1,28 @@
+{
+	"name": "@mcp-browser-kit/branding",
+	"private": true,
+	"type": "module",
+	"scripts": {
+		"build": "tz build",
+		"check": "tz check branding.resolver.json && node scripts/check-generated.ts"
+	},
+	"devDependencies": {
+		"@emotion/react": "^11.14.0",
+		"@emotion/styled": "^11.14.1",
+		"@mui/material": "^9.5.0",
+		"@storybook/react-vite": "^10.6.3",
+		"@terrazzo/cli": "^2.11.0",
+		"@terrazzo/parser": "^2.11.0",
+		"@terrazzo/plugin-css": "^2.11.0",
+		"@terrazzo/token-tools": "^2.11.0",
+		"@terrazzo/token-types": "^2.11.0",
+		"@types/node": "^26.6.5",
+		"@types/react": "^19.3.0",
+		"@types/react-dom": "^19.3.0",
+		"react": "^19.3.1",
+		"react-dom": "^19.3.1",
+		"storybook": "^10.6.3",
+		"typescript": "^5.9.3",
+		"vite": "^7.3.8"
+	}
+}

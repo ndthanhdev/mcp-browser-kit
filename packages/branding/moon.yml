@@ -1,0 +1,40 @@
+$schema: https://moonrepo.dev/schemas/project.json
+language: typescript
+project:
+  description: Brand design tokens (DTCG 2025.10) and the CSS/TS generated from them
+  title: '@mcp-browser-kit/branding'
+tags:
+- biome
+- syncpack
+toolchains:
+  default: node
+fileGroups:
+  token-sources:
+  - branding.resolver.json
+  - tokens/**/*
+  - terrazzo.config.ts
+  - plugins/**/*
+  token-outputs:
+  - src/generated/**/*
+tasks:
+  # Regenerates `src/generated/`, which is committed. Run after editing tokens/.
+  tokens-build:
+    toolchain: node
+    script: tz build
+    inputs:
+    - '@group(token-sources)'
+    outputs:
+    - '@group(token-outputs)'
+  # Validates the tokens against the DTCG spec and fails if `src/generated/` is stale.
+  tokens-check:
+    toolchain: node
+    script: tz check branding.resolver.json && node scripts/check-generated.ts
+    inputs:
+    - '@group(token-sources)'
+    - '@group(token-outputs)'
+    - scripts/**/*
+  check:
+    deps:
+    - ~:tokens-check
+    - ~:biome-check
+    - ~:syncpack-lint
