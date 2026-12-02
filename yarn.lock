@@ -3021,6 +3021,8 @@ __metadata:
     "@types/node": "npm:^26.6.5"
     "@types/react": "npm:^19.3.0"
     "@types/react-dom": "npm:^19.3.0"
+    change-case: "npm:^5.4.4"
+    colorjs.io: "npm:^0.7.1"
     react: "npm:^19.3.1"
     react-dom: "npm:^19.3.1"
     storybook: "npm:^10.6.3"
@@ -3224,6 +3226,7 @@ __metadata:
     "@playwright/test": "npm:^1.64.1"
     "@types/fs-extra": "npm:^11.0.4"
     adm-zip: "npm:^0.6.1"
+    dir-compare: "npm:^5.0.0"
     fs-extra: "npm:^11.4.1"
     luxon: "npm:^3.7.2"
     tsx: "npm:^4.23.15"
@@ -9848,6 +9851,16 @@ __metadata:
   languageName: node
   linkType: hard
 
+"dir-compare@npm:^5.0.0":
+  version: 5.0.0
+  resolution: "dir-compare@npm:5.0.0"
+  dependencies:
+    minimatch: "npm:^3.0.5"
+    p-limit: "npm:^3.1.0 "
+  checksum: 10c0/4ed7d55ae10acdc301daa06b8ff6db48f011c4851d66a9c25288ac3bafeb90ed6714e2cc2f39ce5e9539005a3cea8fbf675a2359335366a59c9366c963cb66e5
+  languageName: node
+  linkType: hard
+
 "doctrine@npm:^3.0.0":
   version: 3.0.0
   resolution: "doctrine@npm:3.0.0"
@@ -14236,7 +14249,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"minimatch@npm:3.1.5, minimatch@npm:^3.0.4, minimatch@npm:^3.1.1, minimatch@npm:^3.1.2":
+"minimatch@npm:3.1.5, minimatch@npm:^3.0.4, minimatch@npm:^3.0.5, minimatch@npm:^3.1.1, minimatch@npm:^3.1.2":
   version: 3.1.5
   resolution: "minimatch@npm:3.1.5"
   dependencies:
@@ -15177,7 +15190,7 @@ __metadata:
   languageName: node
   linkType: hard
 
-"p-limit@npm:^3.0.2":
+"p-limit@npm:^3.0.2, p-limit@npm:^3.1.0 ":
   version: 3.1.0
   resolution: "p-limit@npm:3.1.0"
   dependencies:

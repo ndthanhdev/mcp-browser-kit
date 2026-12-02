@@ -1,0 +1,34 @@
+$schema: https://moonrepo.dev/schemas/tasks.json
+# Design tokens built by Terrazzo (https://terrazzo.app) from DTCG sources.
+# Projects keep a `terrazzo.config.ts` whose `outDir` defaults to
+# `src/generated/` and honours `TERRAZZO_OUT_DIR`, so `terrazzo-check` can
+# rebuild into a scratch directory.
+fileGroups:
+  terrazzo-sources:
+  - '*.resolver.json'
+  - tokens/**/*
+  - terrazzo.config.ts
+  - plugins/**/*
+  terrazzo-outputs:
+  - src/generated/**/*
+tasks:
+  # Regenerates `src/generated/`, which is committed. Run after editing tokens/.
+  terrazzo-build:
+    toolchain: node
+    script: tz build
+    inputs:
+    - '@group(terrazzo-sources)'
+    outputs:
+    - '@group(terrazzo-outputs)'
+  # Validates the tokens against the DTCG spec and fails if `src/generated/` is stale.
+  terrazzo-check:
+    toolchain: node
+    script: $workspaceRoot/etc/scripts/moon-tasks/terrazzo-check.ts
+    env:
+      PROJECT_ROOT: $projectRoot
+    inputs:
+    - '@group(terrazzo-sources)'
+    - '@group(terrazzo-outputs)'
+    - /etc/scripts/moon-tasks/terrazzo-check.ts
+inheritedBy:
+  tag: terrazzo

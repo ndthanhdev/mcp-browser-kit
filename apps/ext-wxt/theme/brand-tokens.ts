@@ -1,6 +1,6 @@
 /**
  * Brand design tokens, resolved from `packages/branding/tokens` (DTCG 2025.10)
- * by `moon run branding:tokens-build`. Nothing here restates a value, so the
+ * by `moon run branding:terrazzo-build`. Nothing here restates a value, so the
  * palette cannot drift from the brand definition.
  */
 import {

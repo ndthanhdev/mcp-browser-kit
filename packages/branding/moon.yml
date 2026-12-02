@@ -6,35 +6,12 @@ project:
 tags:
 - biome
 - syncpack
+- terrazzo
 toolchains:
   default: node
-fileGroups:
-  token-sources:
-  - branding.resolver.json
-  - tokens/**/*
-  - terrazzo.config.ts
-  - plugins/**/*
-  token-outputs:
-  - src/generated/**/*
 tasks:
-  # Regenerates `src/generated/`, which is committed. Run after editing tokens/.
-  tokens-build:
-    toolchain: node
-    script: tz build
-    inputs:
-    - '@group(token-sources)'
-    outputs:
-    - '@group(token-outputs)'
-  # Validates the tokens against the DTCG spec and fails if `src/generated/` is stale.
-  tokens-check:
-    toolchain: node
-    script: tz check branding.resolver.json && node scripts/check-generated.ts
-    inputs:
-    - '@group(token-sources)'
-    - '@group(token-outputs)'
-    - scripts/**/*
   check:
     deps:
-    - ~:tokens-check
+    - ~:terrazzo-check
     - ~:biome-check
     - ~:syncpack-lint

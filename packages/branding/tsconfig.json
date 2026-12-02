@@ -3,7 +3,6 @@
 	"include": [
 		"*.ts",
 		"plugins/**/*.ts",
-		"scripts/**/*.ts",
 		"src/**/*.ts",
 		"stories/**/*.ts",
 		"stories/**/*.tsx",

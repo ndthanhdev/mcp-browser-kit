@@ -2,7 +2,7 @@
 	"$schema": "https://www.designtokens.org/schemas/2025.10/resolver.json",
 	"name": "MCP Browser Kit",
 	"version": "2025.10",
-	"description": "Brand design tokens. Run `moon run branding:tokens-build` after editing anything under tokens/.",
+	"description": "Brand design tokens. Run `moon run branding:terrazzo-build` after editing anything under tokens/.",
 	"sets": {
 		"foundation": {
 			"description": "Values that hold in every context: raw palettes, state opacities, durations and easing curves.",

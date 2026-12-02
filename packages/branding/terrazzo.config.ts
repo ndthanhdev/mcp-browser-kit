@@ -7,8 +7,8 @@ export default defineConfig({
 	tokens: [
 		"./branding.resolver.json",
 	],
-	// Overridden by scripts/check-generated.ts to build into a scratch dir.
-	outDir: process.env.BRANDING_OUT_DIR ?? "./src/generated/",
+	// Overridden by the `terrazzo-check` moon task to build into a scratch dir.
+	outDir: process.env.TERRAZZO_OUT_DIR ?? "./src/generated/",
 	plugins: [
 		css({
 			filename: "tokens.css",
