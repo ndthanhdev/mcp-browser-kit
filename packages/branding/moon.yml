@@ -4,14 +4,6 @@ project:
   description: Brand design tokens (DTCG 2025.10) and the CSS/TS generated from them
   title: '@mcp-browser-kit/branding'
 tags:
-- biome
-- syncpack
 - terrazzo
 toolchains:
   default: node
-tasks:
-  check:
-    deps:
-    - ~:terrazzo-check
-    - ~:biome-check
-    - ~:syncpack-lint

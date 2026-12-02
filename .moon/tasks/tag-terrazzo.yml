@@ -13,9 +13,13 @@ fileGroups:
   - src/generated/**/*
 tasks:
   # Regenerates `src/generated/`, which is committed. Run after editing tokens/.
+  # Kept out of CI: rebuilding there would refresh the output before
+  # `terrazzo-check` compares it, hiding a stale commit.
   terrazzo-build:
     toolchain: node
     script: tz build
+    options:
+      runInCI: false
     inputs:
     - '@group(terrazzo-sources)'
     outputs:
