@@ -51,4 +51,12 @@ CI runs via two workflows: `.github/workflows/pr-updated.yml` (PRs, `moon ci`) a
 
 ## Constraints
 
-<!-- ### TBD -->
+### Spec-driven development (OpenSpec)
+
+Any change that adds or alters behavior, public APIs, or architecture must go through an OpenSpec change in `openspec/` before code is written:
+
+1. **Propose:** create the change (proposal, design, delta specs, tasks) with the `openspec-propose` skill. Get it reviewed before implementing.
+2. **Apply:** implement against `tasks.md` with the `openspec-apply-change` skill, ticking tasks off as they land. If the plan changes, update the artifacts first (`openspec-update-change`).
+3. **Archive:** once implemented, archive it with the `openspec-archive-change` skill in the same PR. `moon run scripts:openspec-validate` fails on any unarchived change.
+
+Exempt: bug fixes that restore specified behavior, refactors with no behavior change, dependency bumps, chores, CI, and docs.
