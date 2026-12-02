@@ -1,0 +1,9 @@
+$schema: https://moonrepo.dev/schemas/project.json
+language: typescript
+project:
+  description: 'Extension UI library: the MUI theme built from the brand tokens, and a gallery of every MUI component'
+  title: '@mcp-browser-kit/ui-lib'
+dependsOn:
+- branding
+toolchains:
+  default: node

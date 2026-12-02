@@ -83,6 +83,7 @@ const workspacePackages = [
 	"helper-extension-keep-alive",
 	"helper-extension-tab-lifecycle",
 	"types",
+	"ui-lib",
 ];
 
 /** Mirrors the `paths` pairs in `tsconfig.json`. */

@@ -119,6 +119,9 @@
 		},
 		{
 			"path": "./packages/types"
+		},
+		{
+			"path": "./packages/ui-lib"
 		}
 	]
 }

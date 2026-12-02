@@ -78,6 +78,12 @@
 			"@mcp-browser-kit/types/*": [
 				"../../packages/types/src/*"
 			],
+			"@mcp-browser-kit/ui-lib": [
+				"../../packages/ui-lib/src/index.ts"
+			],
+			"@mcp-browser-kit/ui-lib/*": [
+				"../../packages/ui-lib/src/*"
+			],
 			"@mcp-browser-kit/branding": [
 				"../../packages/branding/src/index.ts"
 			],
@@ -122,6 +128,9 @@
 		},
 		{
 			"path": "../../packages/types"
+		},
+		{
+			"path": "../../packages/ui-lib"
 		}
 	]
 }

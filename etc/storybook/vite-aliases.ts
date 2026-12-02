@@ -44,6 +44,7 @@ export const storybookAliases: Record<string, string> = {
 	"@mcp-browser-kit/core-utils": fromRoot("packages/core-utils/src/index.ts"),
 	"@mcp-browser-kit/types": fromRoot("packages/types/src/index.ts"),
 	"@mcp-browser-kit/branding": fromRoot("packages/branding/src/index.ts"),
+	"@mcp-browser-kit/ui-lib": fromRoot("packages/ui-lib/src/index.ts"),
 
 	// The real polyfill throws on import outside an extension. Stories only reach
 	// it through `extension-driven-llm-provider`, whose own stub is enough.

@@ -7,7 +7,7 @@ import {
 	type MotionTimings,
 	motionTokens,
 	stateOpacity,
-} from "@/theme/brand-tokens";
+} from "./brand-tokens";
 
 /**
  * Brand tokens that have no equivalent slot in MUI's palette. Declared here so

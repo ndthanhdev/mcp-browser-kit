@@ -2,7 +2,7 @@ import CssBaseline from "@mui/material/CssBaseline";
 import { ThemeProvider } from "@mui/material/styles";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import type { ReactNode } from "react";
-import { createMbkTheme } from "@/theme/theme";
+import { createMbkTheme } from "./theme";
 
 const themes = {
 	default: createMbkTheme("default"),

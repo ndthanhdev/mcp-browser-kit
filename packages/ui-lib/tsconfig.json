@@ -1,0 +1,32 @@
+{
+	"extends": "../../tsconfig.options.json",
+	"include": [
+		"src/**/*.ts",
+		"src/**/*.tsx",
+		"stories/**/*.ts",
+		"stories/**/*.tsx"
+	],
+	"references": [
+		{
+			"path": "../branding"
+		}
+	],
+	"compilerOptions": {
+		"outDir": "../../.moon/cache/types/packages/ui-lib",
+		"moduleResolution": "bundler",
+		"jsx": "react-jsx",
+		"lib": [
+			"ESNext",
+			"DOM",
+			"DOM.Iterable"
+		],
+		"paths": {
+			"@mcp-browser-kit/branding": [
+				"../branding/src/index.ts"
+			],
+			"@mcp-browser-kit/branding/*": [
+				"../branding/src/*"
+			]
+		}
+	}
+}

@@ -1,0 +1,20 @@
+{
+	"name": "@mcp-browser-kit/ui-lib",
+	"private": true,
+	"type": "module",
+	"dependencies": {
+		"@emotion/react": "^11.14.0",
+		"@emotion/styled": "^11.14.1",
+		"@mui/material": "^9.5.0",
+		"react": "^19.3.1",
+		"react-dom": "^19.3.1"
+	},
+	"devDependencies": {
+		"@mui/icons-material": "^9.5.0",
+		"@storybook/react-vite": "^10.6.3",
+		"@types/react": "^19.3.0",
+		"storybook": "^10.6.3",
+		"typescript": "^5.9.3",
+		"vite": "^7.3.8"
+	}
+}

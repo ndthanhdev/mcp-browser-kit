@@ -1,8 +1,8 @@
+import { MbkThemeProvider } from "@mcp-browser-kit/ui-lib";
 import React from "react";
 import ReactDom from "react-dom/client";
 import { RouterProvider } from "react-router";
 import { router } from "@/routes/router";
-import { MbkThemeProvider } from "@/theme/mbk-theme-provider";
 
 const root = document.getElementById("root");
 if (!root) {

@@ -12,6 +12,7 @@ dependsOn:
 - extension-driving-agent-rpc
 - helper-extension-tab-lifecycle
 - types
+- ui-lib
 tags:
 - wxt
 - vitest
