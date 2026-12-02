@@ -6,17 +6,47 @@
 # worktrees don't share containers.
 name: mbk-${WORKTREE:-main}
 
+x-dev: &dev
+  build:
+    context: ../..
+    dockerfile: etc/docker/Dockerfile
+    args:
+      USER_UID: "${UID:-1000}"
+      USER_GID: "${GID:-1000}"
+  image: mbk-${WORKTREE:-main}-dev
+  working_dir: ${WORKSPACE_DIR:-/workspace}
+  volumes:
+    # The checkout, node_modules and moon cache included, is shared with the
+    # host at the same absolute path, so paths either side records stay
+    # valid. Linux binaries for macOS and Windows hosts come from
+    # `supportedArchitectures` in .yarnrc.yml. `moon run scripts:compose-up`
+    # sets WORKSPACE_DIR.
+    - ../..:${WORKSPACE_DIR:-/workspace}
+    # A linked worktree's `.git` file points into the main checkout's `.git`
+    # by absolute path; mount it there so git (and moon) work in the
+    # container. `moon run scripts:compose-up` sets GIT_COMMON_DIR.
+    - ${GIT_COMMON_DIR:-../../.git}:${GIT_COMMON_DIR:-/workspace/.git}
+    - yarn_cache:/home/dev/.yarn/berry
+
+# The services share the checkout's node_modules, so only `install` runs
+# `yarn install`; the others wait for it rather than racing it.
+x-installed: &installed
+  depends_on:
+    install:
+      condition: service_completed_successfully
+
 services:
+  install:
+    <<: *dev
+    command:
+      - bash
+      - -lc
+      - yarn install
+
   # Serves the promptfoo UI; run evals from a shell inside it with
   # `moon run prompt-evals:eval`.
   prompt-evals:
-    build:
-      context: ../..
-      dockerfile: etc/docker/Dockerfile
-      args:
-        USER_UID: "${UID:-1000}"
-        USER_GID: "${GID:-1000}"
-    working_dir: ${WORKSPACE_DIR:-/workspace}
+    <<: [*dev, *installed]
     # Model under evaluation, so `promptfoo` works from a plain shell too.
     environment:
       - PROMPT_EVALS_LLM_BASE_URL
@@ -25,25 +55,27 @@ services:
     command:
       - bash
       - -lc
-      - yarn install && moon run prompt-evals:view -- --port 15500 --no
+      - moon run prompt-evals:view -- --port 15500 --no
     # Docker picks the loopback port; `moon run scripts:compose-up` prints it.
     ports:
       - "127.0.0.1::15500"
     extra_hosts:
       # Lets PROMPT_EVALS_LLM_BASE_URL reach a model served on the host.
       - host.docker.internal:host-gateway
-    volumes:
-      # The checkout, node_modules and moon cache included, is shared with the
-      # host at the same absolute path, so paths either side records stay
-      # valid. Linux binaries for macOS and Windows hosts come from
-      # `supportedArchitectures` in .yarnrc.yml. `moon run scripts:compose-up`
-      # sets WORKSPACE_DIR.
-      - ../..:${WORKSPACE_DIR:-/workspace}
-      # A linked worktree's `.git` file points into the main checkout's `.git`
-      # by absolute path; mount it there so git (and moon) work in the
-      # container. `moon run scripts:compose-up` sets GIT_COMMON_DIR.
-      - ${GIT_COMMON_DIR:-../../.git}:${GIT_COMMON_DIR:-/workspace/.git}
-      - yarn_cache:/home/dev/.yarn/berry
+
+  # Serves the aggregated Storybook of etc/storybook, reloading on edits made
+  # from the host.
+  storybook:
+    <<: [*dev, *installed]
+    environment:
+      - STORYBOOK_DISABLE_TELEMETRY=1
+    command:
+      - bash
+      - -lc
+      - moon run storybook:storybook-dev -- --host 0.0.0.0
+    # Docker picks the loopback port; `moon run scripts:compose-up` prints it.
+    ports:
+      - "127.0.0.1::6006"
 
 volumes:
   yarn_cache: {}
