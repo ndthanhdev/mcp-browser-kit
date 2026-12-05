@@ -17,6 +17,7 @@ dependsOn:
 - driven-feature-flags
 - extension-driven-llm-provider
 - types
+- ui-lib
 tags:
 - biome
 - storybook

@@ -20,7 +20,7 @@ export default defineConfig({
 					prepare: (contents) => `:root {\n  ${contents}\n}`,
 				},
 				{
-					// Same selector MUI's `colorSchemeSelector` uses in apps/ext-wxt/theme/theme.ts.
+					// Same selector MUI's `colorSchemeSelector` uses in packages/ui-lib/src/theme.ts.
 					input: {
 						theme: "dark",
 					},

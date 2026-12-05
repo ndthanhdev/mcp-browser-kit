@@ -1,7 +1,7 @@
+import { MbkThemeProvider } from "@mcp-browser-kit/ui-lib";
 import { useColorScheme } from "@mui/material/styles";
 import type { Preview } from "@storybook/react-vite";
 import { useEffect } from "react";
-import { MbkThemeProvider } from "@/theme/mbk-theme-provider";
 
 // Note for future Tailwind-based story roots (e.g. apps/ext-e2e-test-app):
 // import that project's CSS entry here so its utility classes are available.
