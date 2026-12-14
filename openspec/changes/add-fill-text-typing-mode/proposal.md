@@ -9,9 +9,9 @@
 - Add an optional `typing` parameter to the `fillTextToElement` and `fillTextToCoordinates` MCP tools, with the values `"auto"` (default), `"human"` and `"fast"`.
   - `"human"`: type one character at a time with keyboard events, as today.
   - `"fast"`: insert the whole value in one step, without per-character keyboard events.
-  - `"auto"`: `"human"` for short values, `"fast"` for long values (over 200 characters).
+  - `"auto"`: type short values (200 characters or fewer). For longer values, insert in one step first, and fall back to typing if the field rejects the insert, as fields that only accept typing do.
 - When the parameter is omitted, behavior becomes `"auto"`. Short values behave exactly as today; long values no longer time out.
-- Human typing gets a time budget that fits inside the tab-call timeout. If the budget runs out, typing stops and the rest of the value is inserted in one step, so the call finishes with the full value instead of failing and typing on in the background.
+- Human typing paces itself to finish within a time budget that fits inside the tab-call timeout. Short text keeps a pause after every character; longer text is typed in bursts, with every character still getting its own keyboard events and only the pauses moving between bursts. If a slow page still can't be typed within the budget, typing stops and the call fails with a reason that says how many characters were typed. It never reports partial text as success, and never keeps typing after the call returns.
 - The typing mode applies only to `<input>` text-like fields and `<textarea>`. Rich-text editors and value-type inputs (date, time, color, range, …) already fill in one step and ignore it.
 - Update both tool descriptions so agents know when to choose `"human"` or `"fast"`.
 - Not breaking: the parameter is optional, an older extension ignores it, and an older server never sends it.
@@ -32,6 +32,6 @@
 - **Server core** (`packages/core-server`): `ServerToolCallsInputPort` method signatures and argument types for both fill tools; `server-tool-calls.ts` forwards `typing` over the extension RPC; tool descriptions in `core/mcp-descriptions.ts`.
 - **Prompt copy** (`packages/driven-prompt-provider/src/content/mcp-server.ts`): the duplicate tool descriptions used by prompt evals.
 - **Extension core** (`packages/core-extension`): `ExtensionTools`, `ExtensionToolCall` and the `BrowserDriverOutputPort` fill methods take an optional typing mode.
-- **Extension driver** (`packages/extension-driven-browser-driver`): `driven-browser-driver-base.ts` forwards the mode; `tab-dom-tools.ts` picks the strategy list by mode and length; `dom-tools.ts` typing gets a time budget; `config.ts` gains the length threshold and typing budget.
-- **Tests**: new e2e coverage in `apps/ext-e2e` for long text and each mode; `apps/prompt-evals` fake tools accept the new argument.
+- **Extension driver** (`packages/extension-driven-browser-driver`): `driven-browser-driver-base.ts` forwards the mode; `tab-dom-tools.ts` orders the fill strategies by mode and length and checks each attempt against the field's content when that attempt started; `dom-tools.ts` typing paces itself in bursts against a deadline; `config.ts` gains the length threshold and typing budget.
+- **Tests**: new e2e coverage in `apps/ext-e2e` for long text and each mode, using a new typing-only test page in `apps/ext-e2e-test-app`; `apps/prompt-evals` fake tools accept the new argument.
 - **Compatibility**: no protocol version bump needed; mixed server/extension versions keep working.

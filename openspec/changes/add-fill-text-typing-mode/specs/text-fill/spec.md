@@ -19,9 +19,9 @@ Defines how the fill tools (`fillTextToElement` and `fillTextToCoordinates`) wri
 - **THEN** the call fails input validation
 - **AND** the target field's content is unchanged
 
-### Requirement: Human typing mode types character by character
+### Requirement: Human typing mode types every character
 
-With `typing: "human"`, a text-like `<input>` or a `<textarea>` SHALL be filled one character at a time, dispatching keyboard events and an `input` event for each character with a short pause between characters, followed by a `change` event at the end.
+With `typing: "human"`, a text-like `<input>` or a `<textarea>` SHALL be filled one character at a time, dispatching keyboard events and an `input` event for every character, followed by a `change` event at the end.
 
 #### Scenario: Key handlers see every character
 - **GIVEN** a `<textarea>` with a `keydown` listener
@@ -29,23 +29,35 @@ With `typing: "human"`, a text-like `<input>` or a `<textarea>` SHALL be filled 
 - **THEN** the listener receives one `keydown` event for each of the 5 characters
 - **AND** the textarea's value is `"hello"`
 
-### Requirement: Human typing stays within the call time limit
+### Requirement: Human typing paces itself to fit a time budget
 
-Character-by-character typing SHALL stop once a time budget shorter than the tab-call timeout is used up, and the remaining text SHALL be inserted in one step. The fill SHALL complete with the full value and SHALL NOT keep modifying the field after the tool call returns.
+Human typing SHALL finish within a time budget shorter than the tab-call timeout. Short values SHALL pause after every character; longer values SHALL be typed in bursts with pauses only between bursts, sized so the whole value fits the budget. Every character SHALL still get its own keyboard and `input` events.
 
-#### Scenario: Long text in human mode completes
-- **GIVEN** a `<textarea>`
+#### Scenario: Long text in human mode is typed in full
+- **GIVEN** a `<textarea>` with a `keydown` listener
 - **WHEN** an agent fills it with a 2,000-character value and `typing: "human"`
 - **THEN** the call returns `ok: true` within the tab-call timeout
 - **AND** the textarea's value equals the 2,000-character value
+- **AND** the listener received 2,000 `keydown` events
 
 #### Scenario: Field is not modified after the call returns
 - **WHEN** a fill with `typing: "human"` returns
 - **THEN** the field's value does not change afterwards without further tool calls
 
+### Requirement: Typing that cannot finish fails clearly
+
+If typing cannot finish within the budget, for example because the page handles each key slowly, typing SHALL stop. Partial text left by a stopped or rejected attempt SHALL NOT count as a successful fill. When no attempt succeeds, the failure reason SHALL state how many characters were typed out of the total.
+
+#### Scenario: Slow typing-only field
+- **GIVEN** a field that accepts only typed characters and takes 10 ms to handle each key
+- **WHEN** an agent fills it with a 2,000-character value and `typing: "human"`
+- **THEN** the call returns `ok: false` within the tab-call timeout
+- **AND** the reason states how many of the 2,000 characters were typed
+- **AND** the field's value does not change after the call returns
+
 ### Requirement: Fast typing mode inserts the value in one step
 
-With `typing: "fast"`, a text-like `<input>` or a `<textarea>` SHALL receive the whole value in a single insertion that fires `input` events frameworks observe (for example React's `onChange`), without per-character keyboard events.
+With `typing: "fast"`, a text-like `<input>` or a `<textarea>` SHALL receive the whole value in a single insertion that fires `input` events frameworks observe (for example React's `onChange`), without per-character keyboard events. Fast mode SHALL NOT fall back to typing.
 
 #### Scenario: Fast fill of long text
 - **GIVEN** a React-controlled `<textarea>`
@@ -58,9 +70,15 @@ With `typing: "fast"`, a text-like `<input>` or a `<textarea>` SHALL receive the
 - **WHEN** an agent fills it with `"hello"` and `typing: "fast"`
 - **THEN** the listener does not receive one `keydown` per character
 
+#### Scenario: Typing-only field rejects fast mode
+- **GIVEN** a field that accepts only typed characters
+- **WHEN** an agent fills it with `typing: "fast"`
+- **THEN** the call returns `ok: false`
+- **AND** the field's content is unchanged
+
 ### Requirement: Auto typing mode chooses by value length
 
-With `typing: "auto"`, values of 200 characters or fewer SHALL be filled as in `"human"` mode, and longer values SHALL be filled as in `"fast"` mode.
+With `typing: "auto"`, values of 200 characters or fewer SHALL be typed as in `"human"` mode. Longer values SHALL first be inserted in one step as in `"fast"` mode; if the field rejects the insert, they SHALL be typed as in `"human"` mode.
 
 #### Scenario: Short value is typed
 - **GIVEN** a `<textarea>` with a `keydown` listener
@@ -72,6 +90,12 @@ With `typing: "auto"`, values of 200 characters or fewer SHALL be filled as in `
 - **WHEN** an agent fills it with a 1,000-character value and no `typing` parameter
 - **THEN** the call returns `ok: true` without per-character typing
 - **AND** the textarea's value equals the 1,000-character value
+
+#### Scenario: Typing-only field falls back to typing
+- **GIVEN** a field that accepts only typed characters
+- **WHEN** an agent fills it with a 1,000-character value and no `typing` parameter
+- **THEN** the call returns `ok: true`
+- **AND** the field's value equals the 1,000-character value
 
 ### Requirement: Typing mode applies only to text inputs and textareas
 
