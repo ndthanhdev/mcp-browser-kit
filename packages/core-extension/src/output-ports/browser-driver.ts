@@ -8,6 +8,7 @@ import type {
 	ExtensionInfo,
 	ExtensionTabInfo,
 	ExtensionWindowInfo,
+	FillTyping,
 	LoadTabContextOptions,
 	PageSaveFormat,
 	PageSaveResult,
@@ -65,6 +66,7 @@ export interface BrowserDriverOutputPort {
 		x: number,
 		y: number,
 		value: string,
+		typing?: FillTyping,
 	): Promise<void>;
 	hitEnterOnCoordinates(tabId: string, x: number, y: number): Promise<void>;
 	clickOnElementByReadablePath(
@@ -75,6 +77,7 @@ export interface BrowserDriverOutputPort {
 		tabId: string,
 		readableTreePath: string,
 		value: string,
+		typing?: FillTyping,
 	): Promise<void>;
 	hitEnterOnElementByReadablePath(
 		tabId: string,

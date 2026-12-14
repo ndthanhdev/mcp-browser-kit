@@ -3,6 +3,7 @@ import type {
 	ExtensionTabInfo,
 	ExtensionToolCallInputPort,
 	ExtensionWindowInfo,
+	FillTyping,
 	PageChange,
 	PageSaveFormat,
 	PageSaveResult,
@@ -456,9 +457,10 @@ export class ToolCallUseCases implements ServerToolCallsInputPort {
 		tabId: string,
 		readablePath: string,
 		value: string,
+		typing?: FillTyping,
 	): Promise<PageChange> => {
 		this.logger.info(
-			`Filling text to element ${readablePath} in tab: ${browserId}/${tabId}`,
+			`Filling text to element ${readablePath} in tab: ${browserId}/${tabId} (typing: ${typing ?? "auto"})`,
 		);
 
 		try {
@@ -469,6 +471,7 @@ export class ToolCallUseCases implements ServerToolCallsInputPort {
 					tabId,
 					readablePath,
 					value,
+					typing,
 				],
 				extraArgs: {},
 			});
@@ -659,6 +662,7 @@ export class ToolCallUseCases implements ServerToolCallsInputPort {
 		}
 	};
 
+	// biome-ignore lint/complexity/useMaxParams: positional args mirror ServerToolCallsInputPort; typing is the optional trailing one
 	fillTextToCoordinates = async (
 		browserId: string,
 		_windowId: string,
@@ -666,9 +670,10 @@ export class ToolCallUseCases implements ServerToolCallsInputPort {
 		x: number,
 		y: number,
 		value: string,
+		typing?: FillTyping,
 	): Promise<PageChange> => {
 		this.logger.info(
-			`Filling text to coordinates (${x}, ${y}) in tab: ${browserId}/${tabId}`,
+			`Filling text to coordinates (${x}, ${y}) in tab: ${browserId}/${tabId} (typing: ${typing ?? "auto"})`,
 		);
 
 		try {
@@ -680,6 +685,7 @@ export class ToolCallUseCases implements ServerToolCallsInputPort {
 					x,
 					y,
 					value,
+					typing,
 				],
 				extraArgs: {},
 			});

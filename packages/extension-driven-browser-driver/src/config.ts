@@ -18,4 +18,19 @@ export const config = {
 	 * instead of hanging the tool call.
 	 */
 	tabCallTimeoutMs: 30_000,
+	/**
+	 * In `auto` typing mode, values up to this many characters are typed first;
+	 * longer values are inserted in one step first, with typing as the
+	 * fallback for fields that reject the insert. At the average pause, 200
+	 * characters fit inside `humanTypingBudgetMs`.
+	 */
+	autoFastTypingThreshold: 200,
+	/**
+	 * Deadline for typing a value character by character. Longer values are
+	 * typed in bursts so they fit; if the page is too slow to finish, typing
+	 * stops and the attempt fails. Leaves room inside `tabCallTimeoutMs` for
+	 * the actionability wait, click animation, verification and settling, so
+	 * typing never outlives the call.
+	 */
+	humanTypingBudgetMs: 15_000,
 };

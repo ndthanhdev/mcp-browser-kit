@@ -16,6 +16,7 @@ export class TestAppPage extends BasePage {
 	readonly iframeTestUrl = `${TEST_APP_BASE_URL}/iframe-test`;
 	readonly popupTestUrl = `${TEST_APP_BASE_URL}/popup-test`;
 	readonly autoWaitTestUrl = `${TEST_APP_BASE_URL}/auto-wait-test`;
+	readonly typingTestUrl = `${TEST_APP_BASE_URL}/typing-test`;
 
 	readonly pageTitle: Locator;
 
@@ -91,6 +92,15 @@ export class TestAppPage extends BasePage {
 	async navigateToAutoWaitTest() {
 		await this.goto(this.autoWaitTestUrl);
 		await super.waitForPageLoad(this.getByTestId("arm-button"));
+	}
+
+	async navigateToTypingTest(slowKeyMs?: number) {
+		await this.goto(
+			slowKeyMs
+				? `${this.typingTestUrl}?slowKeyMs=${slowKeyMs}`
+				: this.typingTestUrl,
+		);
+		await super.waitForPageLoad(this.getByTestId("typing-only-textarea"));
 	}
 
 	getClickTestLocators() {
@@ -200,6 +210,13 @@ export class TestAppPage extends BasePage {
 			delayedCount: this.getByTestId("delayed-count"),
 			pickedResult: this.getByTestId("picked-result"),
 			targetClicks: this.getByTestId("target-clicks"),
+		};
+	}
+
+	getTypingTestLocators() {
+		return {
+			typingOnlyTextarea: this.getByTestId("typing-only-textarea"),
+			typingState: this.getByTestId("typing-state"),
 		};
 	}
 }

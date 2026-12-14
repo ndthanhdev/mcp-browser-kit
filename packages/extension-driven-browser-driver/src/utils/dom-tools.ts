@@ -6,6 +6,7 @@ import {
 	getEditingHostText,
 	normalizeEditorText,
 } from "./editing-host";
+import { typingBurstSize } from "./fill-typing";
 
 /**
  * Starts observing mutations, then runs `act()`.
@@ -211,11 +212,19 @@ export const clickOnElementByReadablePath = async (element: HTMLElement) => {
 
 const humanDelay = () => delay(50 + Math.random() * 150);
 
-const typingDelay = () => delay(30 + Math.random() * 70);
+const typingPauseMs = () => 30 + Math.random() * 70;
 
+/**
+ * Types `value` one character at a time, each with keydown, keypress, a value
+ * update, input and keyup. Pauses between bursts of characters; a burst is a
+ * single character while time is plentiful and grows only as needed to finish
+ * by `deadline` (epoch ms). Throws once the deadline passes with characters
+ * left, so typing never outlives the tool call.
+ */
 export const typeTextHumanLike = async (
 	element: HTMLInputElement | HTMLTextAreaElement,
 	value: string,
+	deadline: number,
 ) => {
 	element.focus();
 	const prototype =
@@ -224,34 +233,47 @@ export const typeTextHumanLike = async (
 			: HTMLInputElement.prototype;
 	const nativeSetter = Object.getOwnPropertyDescriptor(prototype, "value")?.set;
 
-	for (let i = 0; i < value.length; i++) {
-		const char = value[i];
-		const newValue = value.slice(0, i + 1);
-		const keyInit: KeyboardEventInit = {
-			key: char,
-			keyCode: char.charCodeAt(0),
-			charCode: char.charCodeAt(0),
-			which: char.charCodeAt(0),
-			bubbles: true,
-			cancelable: true,
-		};
-
-		element.dispatchEvent(new KeyboardEvent("keydown", keyInit));
-		element.dispatchEvent(new KeyboardEvent("keypress", keyInit));
-
-		if (nativeSetter) {
-			nativeSetter.call(element, newValue);
-		} else {
-			element.value = newValue;
-		}
-		element.dispatchEvent(
-			new Event("input", {
+	let typed = 0;
+	while (typed < value.length) {
+		const burstEnd =
+			typed + typingBurstSize(value.length - typed, deadline - Date.now());
+		for (; typed < burstEnd; typed++) {
+			if (Date.now() > deadline) {
+				throw new Error(
+					`Typed ${typed} of ${value.length} characters before the typing time budget ran out`,
+				);
+			}
+			const char = value[typed];
+			const newValue = value.slice(0, typed + 1);
+			const keyInit: KeyboardEventInit = {
+				key: char,
+				keyCode: char.charCodeAt(0),
+				charCode: char.charCodeAt(0),
+				which: char.charCodeAt(0),
 				bubbles: true,
-			}),
-		);
-		element.dispatchEvent(new KeyboardEvent("keyup", keyInit));
+				cancelable: true,
+			};
 
-		await typingDelay();
+			element.dispatchEvent(new KeyboardEvent("keydown", keyInit));
+			element.dispatchEvent(new KeyboardEvent("keypress", keyInit));
+
+			if (nativeSetter) {
+				nativeSetter.call(element, newValue);
+			} else {
+				element.value = newValue;
+			}
+			element.dispatchEvent(
+				new Event("input", {
+					bubbles: true,
+				}),
+			);
+			element.dispatchEvent(new KeyboardEvent("keyup", keyInit));
+		}
+		if (typed < value.length) {
+			await delay(
+				Math.min(typingPauseMs(), Math.max(0, deadline - Date.now())),
+			);
+		}
 	}
 	element.dispatchEvent(
 		new Event("change", {

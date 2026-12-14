@@ -13,6 +13,13 @@ import type { TabContext } from "./tab-context";
 /** Direction the viewport is scrolled by the `scrollPage` tool. */
 export type ScrollDirection = "up" | "down" | "left" | "right";
 
+/**
+ * How the fill tools write into text inputs and textareas: `human` types one
+ * character at a time, `fast` inserts the whole value in one step, and `auto`
+ * (the default) picks by value length.
+ */
+export type FillTyping = "auto" | "human" | "fast";
+
 export interface TabSpecificTool {
 	captureTab(tabId: string): Promise<Screenshot>;
 	savePage(tabId: string, format: PageSaveFormat): Promise<PageSaveResult>;
@@ -35,11 +42,13 @@ export interface TabSpecificTool {
 		x: number,
 		y: number,
 		value: string,
+		typing?: FillTyping,
 	): Promise<PageChange>;
 	fillTextToElement(
 		tabId: string,
 		readablePath: string,
 		value: string,
+		typing?: FillTyping,
 	): Promise<PageChange>;
 	loadTabContext(tabId: string): Promise<TabContext>;
 	getReadableElements: (tabId: string) => Promise<ReadableElementRecord[]>;

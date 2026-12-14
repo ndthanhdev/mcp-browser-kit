@@ -12,6 +12,17 @@ const tabIdSchema = z
 	.string()
 	.describe("tabId from bk:///context browsers[].tabs[].id");
 
+const fillTypingSchema = z
+	.enum([
+		"auto",
+		"human",
+		"fast",
+	])
+	.optional()
+	.describe(
+		'How to write into text inputs and textareas: "auto" (default) types up to 200 characters and inserts longer text in one step, falling back to typing; "human" always types with key events per character; "fast" always inserts in one step',
+	);
+
 /** Identifies a tab: browserId + windowId + tabId, all read from context. */
 export const tabRefSchema = {
 	browserId: browserIdSchema,
@@ -48,6 +59,7 @@ export const coordinateSchema = {
 export const coordinateTextInputSchema = {
 	...coordinateSchema,
 	value: z.string().describe("Text to enter into the input field"),
+	typing: fillTypingSchema,
 };
 
 export const readableElementSchema = {
@@ -62,6 +74,7 @@ export const readableElementSchema = {
 export const readableElementTextInputSchema = {
 	...readableElementSchema,
 	value: z.string().describe("Text to enter into the input field"),
+	typing: fillTypingSchema,
 };
 
 /** Identifies a single element for an HTML read: browserId + tabId + readablePath. */

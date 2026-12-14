@@ -85,6 +85,30 @@ test.describe("Rich Input Tools", () => {
 			expect(editor?.[3]).toBe("Hello from MCP");
 		});
 
+		test("ignores human typing mode and fills the editor the same way", async ({
+			testAppPage,
+			mcpClientPage,
+		}) => {
+			const { tab, findPath, readElements } = await openRichInputTest(
+				testAppPage,
+				mcpClientPage,
+			);
+			const editorPath = await findPath("textbox", "Compose a message...");
+
+			const result = await mcpClientPage.callTool("fillTextToElement", {
+				...tab,
+				readablePath: editorPath,
+				value: "Hello from MCP",
+				typing: "human",
+			});
+
+			expect(result.structuredContent?.ok).toBe(true);
+			const locators = testAppPage.getRichInputTestLocators();
+			await expect(locators.quillText).toHaveText("Hello from MCP");
+			const editor = (await readElements()).find((el) => el[0] === editorPath);
+			expect(editor?.[3]).toBe("Hello from MCP");
+		});
+
 		test("replaces existing content and keeps line breaks", async ({
 			testAppPage,
 			mcpClientPage,
@@ -183,6 +207,28 @@ test.describe("Rich Input Tools", () => {
 				await expect(locators[testId]).toHaveValue(expected);
 			});
 		}
+
+		test("ignores human typing mode on a date input", async ({
+			testAppPage,
+			mcpClientPage,
+		}) => {
+			const { tab, findPath } = await openRichInputTest(
+				testAppPage,
+				mcpClientPage,
+			);
+			const path = await findPath("input", "Appointment date");
+
+			const result = await mcpClientPage.callTool("fillTextToElement", {
+				...tab,
+				readablePath: path,
+				value: "2026-12-15",
+				typing: "human",
+			});
+
+			expect(result.structuredContent?.ok).toBe(true);
+			const locators = testAppPage.getRichInputTestLocators();
+			await expect(locators.dateInput).toHaveValue("2026-12-15");
+		});
 
 		test("rejects a malformed date with a clear reason", async ({
 			testAppPage,

@@ -1,4 +1,5 @@
 import type {
+	FillTyping,
 	ScrollDirection,
 	Selection,
 } from "@mcp-browser-kit/core-extension";
@@ -14,6 +15,7 @@ import {
 } from "../utils/auto-wait";
 import { documentId } from "../utils/document-id";
 import * as dom from "../utils/dom-tools";
+import { resolveFillTyping } from "../utils/fill-typing";
 import { CORRELATE_MESSAGE_TYPE } from "../utils/frame-correlation";
 import { TabAnimationTools } from "./tab-animation-tools";
 import { TabContextStore } from "./tab-context-store";
@@ -105,14 +107,23 @@ const withActVerify = async (
 	);
 };
 
-const fillStrategies = (target: dom.FillTarget, value: string): Strategy[] => {
+const fillStrategies = (
+	target: dom.FillTarget,
+	value: string,
+	typing: FillTyping | undefined,
+): Strategy[] => {
 	switch (target.kind) {
-		case "text":
-			return [
-				{
-					label: "human-like-typing",
-					act: () => dom.typeTextHumanLike(target.element, value),
-				},
+		case "text": {
+			const typeIt: Strategy = {
+				label: "human-like-typing",
+				act: () =>
+					dom.typeTextHumanLike(
+						target.element,
+						value,
+						Date.now() + config.humanTypingBudgetMs,
+					),
+			};
+			const insertIt: Strategy[] = [
 				{
 					label: "exec-command",
 					act: () => dom.fillTextExecCommand(target.element, value),
@@ -122,6 +133,19 @@ const fillStrategies = (target: dom.FillTarget, value: string): Strategy[] => {
 					act: async () => dom.fillTextNativeSetter(target.element, value),
 				},
 			];
+			if (resolveFillTyping(typing, value) === "human") {
+				return [
+					typeIt,
+					...insertIt,
+				];
+			}
+			return typing === "fast"
+				? insertIt
+				: [
+						...insertIt,
+						typeIt,
+					];
+		}
 		case "value":
 			return [
 				{
@@ -336,9 +360,10 @@ export class TabDomTools {
 	fillTextToElementByReadablePath = async (
 		readablePath: string,
 		value: string,
+		typing?: FillTyping,
 	) => {
 		this.logger.info(
-			`Filling text to element at path: ${readablePath}, value length: ${value.length}`,
+			`Filling text to element at path: ${readablePath}, value length: ${value.length}, typing: ${typing ?? "auto"}`,
 		);
 		const element = this.contextStore.getElementFromPath(readablePath);
 		if (!element) {
@@ -356,13 +381,19 @@ export class TabDomTools {
 			`fillTextToElementByReadablePath(${readablePath})`,
 			target,
 			fillValue,
+			typing,
 		);
 		this.logger.verbose("Fill text completed");
 	};
 
-	fillTextToCoordinates = async (x: number, y: number, value: string) => {
+	fillTextToCoordinates = async (
+		x: number,
+		y: number,
+		value: string,
+		typing?: FillTyping,
+	) => {
 		this.logger.info(
-			`Filling text at coordinates (${x}, ${y}), value length: ${value.length}`,
+			`Filling text at coordinates (${x}, ${y}), value length: ${value.length}, typing: ${typing ?? "auto"}`,
 		);
 		const element = document.elementFromPoint(x, y);
 		if (!element) {
@@ -373,21 +404,38 @@ export class TabDomTools {
 		const fillValue = dom.prepareFillValue(target, value);
 		await waitUntilActionable(target.element, FILL_CHECKS);
 		await this.animation.playClickAnimation(x, y);
-		await this.fill(`fillTextToCoordinates(${x},${y})`, target, fillValue);
+		await this.fill(
+			`fillTextToCoordinates(${x},${y})`,
+			target,
+			fillValue,
+			typing,
+		);
 		this.logger.verbose("Fill text at coordinates completed");
 	};
 
+	/**
+	 * Each strategy is verified against the field's content when that strategy
+	 * starts, so text left by a stopped or rejected attempt can't make the next
+	 * attempt look successful.
+	 */
 	private fill = async (
 		operationLabel: string,
 		target: dom.FillTarget,
 		value: string,
+		typing: FillTyping | undefined,
 	) => {
-		const before = dom.readFillValue(target);
-		await withActVerify(
-			operationLabel,
-			this.logger,
-			fillStrategies(target, value),
-			() => dom.verifyFillEffect(target, value, before),
+		let before = dom.readFillValue(target);
+		const strategies = fillStrategies(target, value, typing).map(
+			(strategy): Strategy => ({
+				...strategy,
+				act: () => {
+					before = dom.readFillValue(target);
+					return strategy.act();
+				},
+			}),
+		);
+		await withActVerify(operationLabel, this.logger, strategies, () =>
+			dom.verifyFillEffect(target, value, before),
 		);
 		await waitUntilSettled();
 	};

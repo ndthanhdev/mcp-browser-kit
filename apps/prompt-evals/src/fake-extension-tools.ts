@@ -2,6 +2,7 @@ import type {
 	ExtensionContext,
 	ExtensionToolCallInputPort,
 	ExtensionToolName,
+	FillTyping,
 	PageChange,
 	PageSaveFormat,
 	PageSaveResult,
@@ -207,6 +208,7 @@ export class FakeExtensionTools implements ExtensionToolCallInputPort {
 		tabId: string,
 		readablePath: string,
 		value: string,
+		typing?: FillTyping,
 	): Promise<PageChange> =>
 		this.call(
 			"fillTextToElement",
@@ -214,6 +216,7 @@ export class FakeExtensionTools implements ExtensionToolCallInputPort {
 				tabId,
 				readablePath,
 				value,
+				typing,
 			},
 			() => this.pageChange(tabId, readablePath),
 		);
@@ -279,6 +282,7 @@ export class FakeExtensionTools implements ExtensionToolCallInputPort {
 		x: number,
 		y: number,
 		value: string,
+		typing?: FillTyping,
 	): Promise<PageChange> =>
 		this.call(
 			"fillTextToCoordinates",
@@ -287,6 +291,7 @@ export class FakeExtensionTools implements ExtensionToolCallInputPort {
 				x,
 				y,
 				value,
+				typing,
 			},
 			() => this.pageChange(tabId),
 		);

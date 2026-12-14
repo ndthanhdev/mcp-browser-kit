@@ -7,6 +7,7 @@ import type {
 	ExtensionInfo,
 	ExtensionTabInfo,
 	ExtensionWindowInfo,
+	FillTyping,
 	LoadTabContextOptions,
 	PageSaveFormat,
 	PageSaveResult,
@@ -523,6 +524,7 @@ export abstract class DrivenBrowserDriverBase
 		x: number,
 		y: number,
 		value: string,
+		typing?: FillTyping,
 	): Promise<void> => {
 		this.logger.verbose(
 			`Filling text at coordinates (${x}, ${y}) in tab: ${tabId}`,
@@ -534,6 +536,7 @@ export abstract class DrivenBrowserDriverBase
 				resolved.x,
 				resolved.y,
 				value,
+				typing,
 			],
 			extraArgs: {
 				tabId,
@@ -546,6 +549,7 @@ export abstract class DrivenBrowserDriverBase
 		tabId: string,
 		readableTreePath: string,
 		value: string,
+		typing?: FillTyping,
 	): Promise<void> => {
 		this.logger.verbose(
 			`Filling text to element by readable path: ${readableTreePath} in tab: ${tabId}`,
@@ -559,6 +563,7 @@ export abstract class DrivenBrowserDriverBase
 			args: [
 				localPath,
 				value,
+				typing,
 			],
 			extraArgs: target,
 		});

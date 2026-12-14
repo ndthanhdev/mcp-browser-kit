@@ -11,6 +11,7 @@ import {
 import type {
 	ExtensionContext,
 	ExtensionToolName,
+	FillTyping,
 	PageChange,
 	PageSaveFormat,
 	PageSaveResult,
@@ -214,9 +215,10 @@ export class ToolCallHandlersUseCase implements ExtensionToolCallInputPort {
 		x: number,
 		y: number,
 		value: string,
+		typing?: FillTyping,
 	): Promise<PageChange> =>
 		this.withPageChange(tabId, () =>
-			this.browserDriver.fillTextToCoordinates(tabId, x, y, value),
+			this.browserDriver.fillTextToCoordinates(tabId, x, y, value, typing),
 		);
 
 	clickOnElement = (tabId: string, readablePath: string): Promise<PageChange> =>
@@ -228,12 +230,14 @@ export class ToolCallHandlersUseCase implements ExtensionToolCallInputPort {
 		tabId: string,
 		readablePath: string,
 		value: string,
+		typing?: FillTyping,
 	): Promise<PageChange> =>
 		this.withPageChange(tabId, () =>
 			this.browserDriver.fillTextToElementByReadablePath(
 				tabId,
 				readablePath,
 				value,
+				typing,
 			),
 		);
 

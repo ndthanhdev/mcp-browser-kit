@@ -279,12 +279,13 @@ export class InteractionTools {
 					openWorldHint: true,
 				},
 			},
-			async ({ browserId, windowId, tabId, x, y, value }) => {
+			async ({ browserId, windowId, tabId, x, y, value, typing }) => {
 				this.logger.info("Executing fillTextToCoordinates", {
 					browserId,
 					tabId,
 					x,
 					y,
+					typing,
 				});
 				const overFill = await over(() =>
 					this.toolsInputPort.fillTextToCoordinates(
@@ -294,6 +295,7 @@ export class InteractionTools {
 						x,
 						y,
 						value,
+						typing,
 					),
 				);
 
@@ -478,11 +480,12 @@ export class InteractionTools {
 					openWorldHint: true,
 				},
 			},
-			async ({ browserId, windowId, tabId, readablePath, value }) => {
+			async ({ browserId, windowId, tabId, readablePath, value, typing }) => {
 				this.logger.info("Executing fillTextToElement", {
 					browserId,
 					tabId,
 					readablePath,
+					typing,
 				});
 				const overFill = await over(() =>
 					this.toolsInputPort.fillTextToElement(
@@ -491,6 +494,7 @@ export class InteractionTools {
 						tabId,
 						readablePath,
 						value,
+						typing,
 					),
 				);
 

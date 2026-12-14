@@ -14,6 +14,7 @@ const routes = [
 	route("iframe-test/inner", "pages/iframe-test-inner.tsx"),
 	route("popup-test", "pages/popup-test.tsx"),
 	route("auto-wait-test", "pages/auto-wait-test.tsx"),
+	route("typing-test", "pages/typing-test.tsx"),
 ] satisfies RouteConfig;
 
 export default routes;
