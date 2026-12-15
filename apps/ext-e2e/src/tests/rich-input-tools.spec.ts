@@ -135,6 +135,37 @@ test.describe("Rich Input Tools", () => {
 			await expect(locators.quillText).toHaveText("Line one\nLine two");
 		});
 
+		test("appends a new paragraph after the existing text", async ({
+			testAppPage,
+			mcpClientPage,
+		}) => {
+			const { tab, findPath } = await openRichInputTest(
+				testAppPage,
+				mcpClientPage,
+			);
+			const editorPath = await findPath("textbox", "Compose a message...");
+
+			await mcpClientPage.callTool("fillTextToElement", {
+				...tab,
+				readablePath: editorPath,
+				value: "First line",
+			});
+			const result = await mcpClientPage.callTool("fillTextToElement", {
+				...tab,
+				readablePath: editorPath,
+				value: "\nSecond line",
+				append: true,
+			});
+
+			expect(result.structuredContent?.ok).toBe(true);
+			const locators = testAppPage.getRichInputTestLocators();
+			await expect(locators.quillText).toHaveText("First line\nSecond line");
+			await expect(locators.quillEditor.locator("p")).toHaveText([
+				"First line",
+				"Second line",
+			]);
+		});
+
 		test("fills text at coordinates inside the editor", async ({
 			testAppPage,
 			mcpClientPage,
@@ -226,6 +257,36 @@ test.describe("Rich Input Tools", () => {
 			});
 
 			expect(result.structuredContent?.ok).toBe(true);
+			const locators = testAppPage.getRichInputTestLocators();
+			await expect(locators.dateInput).toHaveValue("2026-12-15");
+		});
+
+		test("rejects appending to a date input", async ({
+			testAppPage,
+			mcpClientPage,
+		}) => {
+			const { tab, findPath } = await openRichInputTest(
+				testAppPage,
+				mcpClientPage,
+			);
+			const path = await findPath("input", "Appointment date");
+
+			await mcpClientPage.callTool("fillTextToElement", {
+				...tab,
+				readablePath: path,
+				value: "2026-12-15",
+			});
+			const result = await mcpClientPage.callTool("fillTextToElement", {
+				...tab,
+				readablePath: path,
+				value: "2026-12-16",
+				append: true,
+			});
+
+			expect(result.structuredContent?.ok).toBe(false);
+			expect(result.structuredContent?.reason).toContain(
+				"Append is not supported for input[type=date]",
+			);
 			const locators = testAppPage.getRichInputTestLocators();
 			await expect(locators.dateInput).toHaveValue("2026-12-15");
 		});

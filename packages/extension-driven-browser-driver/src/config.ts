@@ -19,18 +19,17 @@ export const config = {
 	 */
 	tabCallTimeoutMs: 30_000,
 	/**
-	 * In `auto` typing mode, values up to this many characters are typed first;
-	 * longer values are inserted in one step first, with typing as the
-	 * fallback for fields that reject the insert. At the average pause, 200
-	 * characters fit inside `humanTypingBudgetMs`.
+	 * Most characters a single fill call types; the rest is reported as
+	 * progress for the agent to send with `append`. Also the `auto` threshold:
+	 * values up to this long are typed, longer ones are inserted in one step
+	 * first. At the 100 ms maximum pause this is 10 s of typing.
 	 */
-	autoFastTypingThreshold: 200,
+	humanTypingMaxChars: 100,
 	/**
-	 * Deadline for typing a value character by character. Longer values are
-	 * typed in bursts so they fit; if the page is too slow to finish, typing
-	 * stops and the attempt fails. Leaves room inside `tabCallTimeoutMs` for
-	 * the actionability wait, click animation, verification and settling, so
-	 * typing never outlives the call.
+	 * Safety limit on typing within one call, for pages that handle each key
+	 * slowly: typing stops here and reports how far it got. Leaves room inside
+	 * `tabCallTimeoutMs` for the actionability wait, click animation,
+	 * verification and settling, so typing never outlives the call.
 	 */
 	humanTypingBudgetMs: 15_000,
 };

@@ -1,5 +1,6 @@
 import type {
-	FillTyping,
+	FillProgress,
+	FillTextOptions,
 	ScrollDirection,
 	Selection,
 } from "@mcp-browser-kit/core-extension";
@@ -15,7 +16,7 @@ import {
 } from "../utils/auto-wait";
 import { documentId } from "../utils/document-id";
 import * as dom from "../utils/dom-tools";
-import { resolveFillTyping } from "../utils/fill-typing";
+import { fillProgress, resolveFillTyping } from "../utils/fill-typing";
 import { CORRELATE_MESSAGE_TYPE } from "../utils/frame-correlation";
 import { TabAnimationTools } from "./tab-animation-tools";
 import { TabContextStore } from "./tab-context-store";
@@ -107,30 +108,47 @@ const withActVerify = async (
 	);
 };
 
+/**
+ * A way to write a fill's text. `act` gets the text to keep in front (the
+ * current value when appending, else "") and returns how many characters of
+ * the fill's text it wrote.
+ */
+interface FillStrategy {
+	label: string;
+	act: (base: string) => Promise<number>;
+}
+
 const fillStrategies = (
 	target: dom.FillTarget,
-	value: string,
-	typing: FillTyping | undefined,
-): Strategy[] => {
+	chars: readonly string[],
+	{ typing, append = false }: FillTextOptions,
+): FillStrategy[] => {
+	const value = chars.join("");
+	const all = chars.length;
 	switch (target.kind) {
 		case "text": {
-			const typeIt: Strategy = {
+			const typeIt: FillStrategy = {
 				label: "human-like-typing",
-				act: () =>
-					dom.typeTextHumanLike(
-						target.element,
-						value,
-						Date.now() + config.humanTypingBudgetMs,
-					),
+				act: (base) =>
+					dom.typeTextHumanLike(target.element, chars, {
+						base,
+						deadline: Date.now() + config.humanTypingBudgetMs,
+					}),
 			};
-			const insertIt: Strategy[] = [
+			const insertIt: FillStrategy[] = [
 				{
 					label: "exec-command",
-					act: () => dom.fillTextExecCommand(target.element, value),
+					act: async () => {
+						await dom.fillTextExecCommand(target.element, value, append);
+						return all;
+					},
 				},
 				{
 					label: "native-setter",
-					act: async () => dom.fillTextNativeSetter(target.element, value),
+					act: async (base) => {
+						dom.fillTextNativeSetter(target.element, base + value);
+						return all;
+					},
 				},
 			];
 			if (resolveFillTyping(typing, value) === "human") {
@@ -150,18 +168,27 @@ const fillStrategies = (
 			return [
 				{
 					label: "native-setter",
-					act: async () => dom.fillTextNativeSetter(target.element, value),
+					act: async () => {
+						dom.fillTextNativeSetter(target.element, value);
+						return all;
+					},
 				},
 			];
 		case "rich":
 			return [
 				{
 					label: "rich-exec-command",
-					act: async () => dom.fillRichTextExecCommand(target.element, value),
+					act: async () => {
+						dom.fillRichTextExecCommand(target.element, value, append);
+						return all;
+					},
 				},
 				{
 					label: "rich-input-events",
-					act: async () => dom.fillRichTextInputEvents(target.element, value),
+					act: async () => {
+						dom.fillRichTextInputEvents(target.element, value, append);
+						return all;
+					},
 				},
 			];
 	}
@@ -360,10 +387,10 @@ export class TabDomTools {
 	fillTextToElementByReadablePath = async (
 		readablePath: string,
 		value: string,
-		typing?: FillTyping,
-	) => {
+		options: FillTextOptions = {},
+	): Promise<FillProgress | undefined> => {
 		this.logger.info(
-			`Filling text to element at path: ${readablePath}, value length: ${value.length}, typing: ${typing ?? "auto"}`,
+			`Filling text to element at path: ${readablePath}, value length: ${value.length}, typing: ${options.typing ?? "auto"}, append: ${options.append ?? false}`,
 		);
 		const element = this.contextStore.getElementFromPath(readablePath);
 		if (!element) {
@@ -372,28 +399,29 @@ export class TabDomTools {
 		}
 
 		const target = dom.resolveFillTarget(element);
-		const fillValue = dom.prepareFillValue(target, value);
+		const fillValue = dom.prepareFillValue(target, value, options.append);
 		await waitUntilActionable(target.element, FILL_CHECKS);
 		await this.animation.playClickAnimationOnElementByReadablePath(
 			readablePath,
 		);
-		await this.fill(
+		const progress = await this.fill(
 			`fillTextToElementByReadablePath(${readablePath})`,
 			target,
 			fillValue,
-			typing,
+			options,
 		);
-		this.logger.verbose("Fill text completed");
+		this.logger.verbose("Fill text completed", progress);
+		return progress;
 	};
 
 	fillTextToCoordinates = async (
 		x: number,
 		y: number,
 		value: string,
-		typing?: FillTyping,
-	) => {
+		options: FillTextOptions = {},
+	): Promise<FillProgress | undefined> => {
 		this.logger.info(
-			`Filling text at coordinates (${x}, ${y}), value length: ${value.length}, typing: ${typing ?? "auto"}`,
+			`Filling text at coordinates (${x}, ${y}), value length: ${value.length}, typing: ${options.typing ?? "auto"}, append: ${options.append ?? false}`,
 		);
 		const element = document.elementFromPoint(x, y);
 		if (!element) {
@@ -401,43 +429,54 @@ export class TabDomTools {
 		}
 
 		const target = dom.resolveFillTarget(element);
-		const fillValue = dom.prepareFillValue(target, value);
+		const fillValue = dom.prepareFillValue(target, value, options.append);
 		await waitUntilActionable(target.element, FILL_CHECKS);
 		await this.animation.playClickAnimation(x, y);
-		await this.fill(
+		const progress = await this.fill(
 			`fillTextToCoordinates(${x},${y})`,
 			target,
 			fillValue,
-			typing,
+			options,
 		);
-		this.logger.verbose("Fill text at coordinates completed");
+		this.logger.verbose("Fill text at coordinates completed", progress);
+		return progress;
 	};
 
 	/**
 	 * Each strategy is verified against the field's content when that strategy
 	 * starts, so text left by a stopped or rejected attempt can't make the next
-	 * attempt look successful.
+	 * attempt look successful. The expected content is that starting content
+	 * (when appending) plus however much of the text the strategy wrote.
+	 * Returns progress when only part of the text was written.
 	 */
 	private fill = async (
 		operationLabel: string,
 		target: dom.FillTarget,
 		value: string,
-		typing: FillTyping | undefined,
-	) => {
+		options: FillTextOptions,
+	): Promise<FillProgress | undefined> => {
+		const chars = Array.from(value);
+		const append = options.append ?? false;
 		let before = dom.readFillValue(target);
-		const strategies = fillStrategies(target, value, typing).map(
+		let written = chars.length;
+		const expected = () =>
+			(append ? before : "") + chars.slice(0, written).join("");
+
+		const strategies = fillStrategies(target, chars, options).map(
 			(strategy): Strategy => ({
-				...strategy,
-				act: () => {
+				label: strategy.label,
+				act: async () => {
 					before = dom.readFillValue(target);
-					return strategy.act();
+					written = chars.length;
+					written = await strategy.act(append ? before : "");
 				},
 			}),
 		);
 		await withActVerify(operationLabel, this.logger, strategies, () =>
-			dom.verifyFillEffect(target, value, before),
+			dom.verifyFillEffect(target, expected(), before),
 		);
 		await waitUntilSettled();
+		return fillProgress(chars, written);
 	};
 
 	focusOnElement = async (readablePath: string) => {

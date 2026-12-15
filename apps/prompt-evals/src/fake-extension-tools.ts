@@ -2,7 +2,7 @@ import type {
 	ExtensionContext,
 	ExtensionToolCallInputPort,
 	ExtensionToolName,
-	FillTyping,
+	FillTextOptions,
 	PageChange,
 	PageSaveFormat,
 	PageSaveResult,
@@ -208,7 +208,7 @@ export class FakeExtensionTools implements ExtensionToolCallInputPort {
 		tabId: string,
 		readablePath: string,
 		value: string,
-		typing?: FillTyping,
+		options?: FillTextOptions,
 	): Promise<PageChange> =>
 		this.call(
 			"fillTextToElement",
@@ -216,7 +216,26 @@ export class FakeExtensionTools implements ExtensionToolCallInputPort {
 				tabId,
 				readablePath,
 				value,
-				typing,
+				typing: options?.typing,
+			},
+			() => this.pageChange(tabId, readablePath),
+		);
+
+	/** Recorded as `fillTextToElement` with `append: true`, the tool agents call. */
+	appendTextToElement = (
+		tabId: string,
+		readablePath: string,
+		value: string,
+		options?: FillTextOptions,
+	): Promise<PageChange> =>
+		this.call(
+			"fillTextToElement",
+			{
+				tabId,
+				readablePath,
+				value,
+				typing: options?.typing,
+				append: true,
 			},
 			() => this.pageChange(tabId, readablePath),
 		);
@@ -282,7 +301,7 @@ export class FakeExtensionTools implements ExtensionToolCallInputPort {
 		x: number,
 		y: number,
 		value: string,
-		typing?: FillTyping,
+		options?: FillTextOptions,
 	): Promise<PageChange> =>
 		this.call(
 			"fillTextToCoordinates",
@@ -291,7 +310,28 @@ export class FakeExtensionTools implements ExtensionToolCallInputPort {
 				x,
 				y,
 				value,
-				typing,
+				typing: options?.typing,
+			},
+			() => this.pageChange(tabId),
+		);
+
+	/** Recorded as `fillTextToCoordinates` with `append: true`, the tool agents call. */
+	appendTextToCoordinates = (
+		tabId: string,
+		x: number,
+		y: number,
+		value: string,
+		options?: FillTextOptions,
+	): Promise<PageChange> =>
+		this.call(
+			"fillTextToCoordinates",
+			{
+				tabId,
+				x,
+				y,
+				value,
+				typing: options?.typing,
+				append: true,
 			},
 			() => this.pageChange(tabId),
 		);

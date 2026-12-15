@@ -22,21 +22,25 @@ const textOf = (result: unknown): string => {
 };
 
 type KeydownWindow = Window & {
-	__keydowns?: number;
+	__keydownTimes?: number[];
 };
 
-/** Counts `keydown` events on the element; returns a reader for the count. */
-const countKeydowns = async (page: Page, testId: string) => {
+/**
+ * Records the time of every `keydown` on the element; returns a reader for
+ * the timestamps.
+ */
+const recordKeydowns = async (page: Page, testId: string) => {
 	await page.evaluate((id) => {
-		const counted = window as KeydownWindow;
-		counted.__keydowns = 0;
+		const recorded = window as KeydownWindow;
+		recorded.__keydownTimes = [];
 		document
 			.querySelector(`[data-testid="${id}"]`)
 			?.addEventListener("keydown", () => {
-				counted.__keydowns = (counted.__keydowns ?? 0) + 1;
+				recorded.__keydownTimes?.push(performance.now());
 			});
 	}, testId);
-	return () => page.evaluate(() => (window as KeydownWindow).__keydowns ?? 0);
+	return () =>
+		page.evaluate(() => (window as KeydownWindow).__keydownTimes ?? []);
 };
 
 const findTextareaPath = async (
@@ -92,7 +96,7 @@ test.describe("Fill typing modes", () => {
 				"form-test",
 				"Enter your message",
 			);
-			const readKeydowns = await countKeydowns(
+			const readKeydowns = await recordKeydowns(
 				testAppPage.page,
 				"message-textarea",
 			);
@@ -128,8 +132,9 @@ test.describe("Fill typing modes", () => {
 			});
 
 			expect(result.structuredContent?.ok).toBe(true);
+			expect(result.structuredContent?.value?.partial).toBeUndefined();
 			await expect(textarea).toHaveValue(value);
-			expect(await readKeydowns()).toBe(50);
+			expect(await readKeydowns()).toHaveLength(50);
 		});
 
 		test("inserts long text in one step by default", async ({
@@ -147,9 +152,10 @@ test.describe("Fill typing modes", () => {
 			});
 
 			expect(result.structuredContent?.ok).toBe(true);
+			expect(result.structuredContent?.value?.partial).toBeUndefined();
 			await expect(textarea).toHaveValue(value);
 			expect(await reactMessage()).toBe(value);
-			expect(await readKeydowns()).toBe(0);
+			expect(await readKeydowns()).toHaveLength(0);
 		});
 
 		test("fast mode fills very long text and syncs React state", async ({
@@ -192,19 +198,41 @@ test.describe("Fill typing modes", () => {
 
 			expect(result.structuredContent?.ok).toBe(true);
 			await expect(textarea).toHaveValue("hello");
-			expect(await readKeydowns()).toBe(5);
+			expect(await readKeydowns()).toHaveLength(5);
 		});
 
-		test("human mode types long text in full within the call", async ({
+		test("human mode pauses after every character", async ({
+			testAppPage,
+			mcpClientPage,
+		}) => {
+			const { tab, path, readKeydowns } = await openFormTest(
+				testAppPage,
+				mcpClientPage,
+			);
+
+			await mcpClientPage.callTool("fillTextToElement", {
+				...tab,
+				readablePath: path,
+				value: textOfLength(20),
+				typing: "human",
+			});
+
+			const times = await readKeydowns();
+			expect(times).toHaveLength(20);
+			const gaps = times.slice(1).map((time, index) => time - times[index]);
+			expect(Math.min(...gaps)).toBeGreaterThanOrEqual(30);
+		});
+
+		test("human mode types exactly 100 characters in one call", async ({
 			testAppPage,
 			mcpClientPage,
 		}) => {
 			test.setTimeout(60000);
-			const { tab, path, readKeydowns, textarea } = await openFormTest(
+			const { tab, path, textarea } = await openFormTest(
 				testAppPage,
 				mcpClientPage,
 			);
-			const value = textOfLength(2_000);
+			const value = textOfLength(100);
 
 			const result = await mcpClientPage.callTool("fillTextToElement", {
 				...tab,
@@ -214,10 +242,105 @@ test.describe("Fill typing modes", () => {
 			});
 
 			expect(result.structuredContent?.ok).toBe(true);
+			expect(result.structuredContent?.value?.partial).toBeUndefined();
 			await expect(textarea).toHaveValue(value);
-			expect(await readKeydowns()).toBe(2_000);
+		});
+
+		test("human mode types the first 100 characters and reports the rest", async ({
+			testAppPage,
+			mcpClientPage,
+		}) => {
+			test.setTimeout(60000);
+			const { tab, path, textarea, reactMessage } = await openFormTest(
+				testAppPage,
+				mcpClientPage,
+			);
+			const value = textOfLength(1_000);
+
+			const result = await mcpClientPage.callTool("fillTextToElement", {
+				...tab,
+				readablePath: path,
+				value,
+				typing: "human",
+			});
+
+			expect(result.structuredContent?.ok).toBe(true);
+			expect(result.structuredContent?.value?.partial).toEqual({
+				typed: 100,
+				total: 1_000,
+				next: value.slice(100, 120),
+			});
+			expect(textOf(result)).toContain("append: true");
+			await expect(textarea).toHaveValue(value.slice(0, 100));
+			expect(await reactMessage()).toBe(value.slice(0, 100));
 			await testAppPage.page.waitForTimeout(2000);
+			await expect(textarea).toHaveValue(value.slice(0, 100));
+		});
+
+		test("appends to the current text", async ({
+			testAppPage,
+			mcpClientPage,
+		}) => {
+			const { tab, path, textarea, reactMessage } = await openFormTest(
+				testAppPage,
+				mcpClientPage,
+			);
+
+			await mcpClientPage.callTool("fillTextToElement", {
+				...tab,
+				readablePath: path,
+				value: "Hello ",
+			});
+			const result = await mcpClientPage.callTool("fillTextToElement", {
+				...tab,
+				readablePath: path,
+				value: "world",
+				append: true,
+			});
+
+			expect(result.structuredContent?.ok).toBe(true);
+			await expect(textarea).toHaveValue("Hello world");
+			expect(await reactMessage()).toBe("Hello world");
+		});
+
+		test("types long text across calls with append", async ({
+			testAppPage,
+			mcpClientPage,
+		}) => {
+			test.setTimeout(90000);
+			const { tab, path, readKeydowns, textarea } = await openFormTest(
+				testAppPage,
+				mcpClientPage,
+			);
+			const value = textOfLength(250);
+
+			for (const [start, end] of [
+				[
+					0,
+					100,
+				],
+				[
+					100,
+					200,
+				],
+				[
+					200,
+					250,
+				],
+			]) {
+				const result = await mcpClientPage.callTool("fillTextToElement", {
+					...tab,
+					readablePath: path,
+					value: value.slice(start, end),
+					typing: "human",
+					append: start > 0,
+				});
+				expect(result.structuredContent?.ok).toBe(true);
+				expect(result.structuredContent?.value?.partial).toBeUndefined();
+			}
+
 			await expect(textarea).toHaveValue(value);
+			expect(await readKeydowns()).toHaveLength(250);
 		});
 
 		test("rejects an unknown typing mode without touching the field", async ({
@@ -263,7 +386,7 @@ test.describe("Fill typing modes", () => {
 			};
 		};
 
-		test("falls back to typing long text by default", async ({
+		test("falls back to typing the first 100 characters by default", async ({
 			testAppPage,
 			mcpClientPage,
 		}) => {
@@ -281,8 +404,12 @@ test.describe("Fill typing modes", () => {
 			});
 
 			expect(result.structuredContent?.ok).toBe(true);
-			await expect(textarea).toHaveValue(value);
-			expect(await typingState.textContent()).toBe(value);
+			expect(result.structuredContent?.value?.partial).toMatchObject({
+				typed: 100,
+				total: 1_000,
+			});
+			await expect(textarea).toHaveValue(value.slice(0, 100));
+			expect(await typingState.textContent()).toBe(value.slice(0, 100));
 		});
 
 		test("fast mode fails without changing the field", async ({
@@ -305,7 +432,42 @@ test.describe("Fill typing modes", () => {
 			await expect(textarea).toHaveValue("");
 		});
 
-		test("reports how far typing got when a slow page runs out of time", async ({
+		test("continues from partial results until the whole text is in", async ({
+			testAppPage,
+			mcpClientPage,
+		}) => {
+			test.setTimeout(120000);
+			const { tab, path, textarea } = await openTypingTest(
+				testAppPage,
+				mcpClientPage,
+			);
+			const value = textOfLength(250);
+
+			let remaining = value;
+			let append = false;
+			for (let call = 0; call < 5 && remaining; call++) {
+				const result = await mcpClientPage.callTool("fillTextToElement", {
+					...tab,
+					readablePath: path,
+					value: remaining,
+					append,
+				});
+				expect(result.structuredContent?.ok).toBe(true);
+				const partial = result.structuredContent?.value?.partial;
+				if (!partial) {
+					remaining = "";
+					break;
+				}
+				remaining = remaining.slice(partial.typed);
+				expect(remaining.startsWith(partial.next)).toBe(true);
+				append = true;
+			}
+
+			expect(remaining).toBe("");
+			await expect(textarea).toHaveValue(value);
+		});
+
+		test("reports progress when a slow page runs out of time", async ({
 			testAppPage,
 			mcpClientPage,
 		}) => {
@@ -313,9 +475,9 @@ test.describe("Fill typing modes", () => {
 			const { tab, path, textarea } = await openTypingTest(
 				testAppPage,
 				mcpClientPage,
-				10,
+				150,
 			);
-			const value = textOfLength(2_000);
+			const value = textOfLength(100);
 
 			const result = await mcpClientPage.callTool("fillTextToElement", {
 				...tab,
@@ -324,13 +486,15 @@ test.describe("Fill typing modes", () => {
 				typing: "human",
 			});
 
-			expect(result.structuredContent?.ok).toBe(false);
-			expect(
-				`${result.structuredContent?.reason ?? ""} ${textOf(result)}`,
-			).toMatch(/Typed \d+ of 2000 characters/);
-			const leftAfterCall = await textarea.inputValue();
+			expect(result.structuredContent?.ok).toBe(true);
+			const partial = result.structuredContent?.value?.partial;
+			expectToBeDefined(partial);
+			expect(partial.total).toBe(100);
+			expect(partial.typed).toBeGreaterThan(0);
+			expect(partial.typed).toBeLessThan(100);
+			await expect(textarea).toHaveValue(value.slice(0, partial.typed));
 			await testAppPage.page.waitForTimeout(2000);
-			await expect(textarea).toHaveValue(leftAfterCall);
+			await expect(textarea).toHaveValue(value.slice(0, partial.typed));
 		});
 	});
 });

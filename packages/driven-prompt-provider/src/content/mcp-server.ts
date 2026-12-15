@@ -4,7 +4,10 @@ const PAGE_CHANGE_RETURNS =
 	"Returns: after auto-waiting, value { changed, navigated, url, added, removed, tooLarge, diff? } — diff shows readable elements added (+), removed (-) and nearby unchanged ones, with their element ids. No diff when tooLarge or navigated: re-read readable-elements.";
 
 const FILL_TYPING =
-	'Typing (text inputs and textareas only): omitted or "auto" types up to 200 characters; longer text is inserted in one step, falling back to typing if the field rejects it. "human" always types, with key events for every character: use it when the page reacts to individual key presses (autocomplete, character counters); long text is typed in bursts. "fast" inserts in one step and never types. A reason containing "Typed N of M characters" means typing ran out of time and the field holds partial text.';
+	'Typing (text inputs and textareas only): omitted or "auto" types up to 100 characters; longer text is inserted in one step, falling back to typing if the field rejects it. "human" always types at a human pace, with key events for every character and a short pause after each: use it when the page reacts to individual key presses (autocomplete, character counters). "fast" inserts in one step and never types. A call types at most 100 characters, so for longer text in typing-sensitive fields send pieces of up to 100 characters: the first without append, the rest with append: true.';
+
+const FILL_APPEND =
+	"append: true adds the text after the field's current content instead of replacing it (text inputs, textareas and rich-text editors; not date/time/color/range inputs). When the result has value.partial { typed, total, next }, only typed of total characters were written: call again with append: true and the remaining text, which starts with next.";
 
 const hostnameOf = (url: string): string => {
 	try {
@@ -136,8 +139,9 @@ export const mcpServerPrompts: McpServerPrompts = {
 			"Replace the text of the input, textarea or rich-text editor at (x, y), including inside iframes.",
 			"When: fallback for inputs without a readablePath.",
 			"How: coordinates from recent captureTab; submit via clickOnCoordinates on submit button or hitEnterOnCoordinates.",
-			"Requires: browserId, windowId, tabId, x, y, value; optional typing.",
+			"Requires: browserId, windowId, tabId, x, y, value; optional typing, append.",
 			FILL_TYPING,
+			FILL_APPEND,
 			PAGE_CHANGE_RETURNS,
 			"On ok=false: re-capture the tab and recompute x/y.",
 			"Avoid: guessing x/y — on MV3 there is no captureTab, so use fillTextToElement; prefer fillTextToElement whenever readablePath is available.",
@@ -165,8 +169,9 @@ export const mcpServerPrompts: McpServerPrompts = {
 			"Replace the text of an <input>, <textarea> or contenteditable rich-text editor by readablePath.",
 			"When: primary fill method on MV2 and MV3. Also handles native <input> date/time/datetime-local/month/week/color/range when value is in the exact format (date YYYY-MM-DD, time HH:MM, datetime-local YYYY-MM-DDTHH:MM, month YYYY-MM, week YYYY-Www, color #rrggbb, range a number on its min/max/step grid).",
 			"How: readablePath from first element of [path, role, text, value?] tuple in readable-elements. A <label> path fills its associated control; any element inside a rich-text editor fills the whole editor. Submit via clickOnElement on submit button or hitEnterOnElement.",
-			"Requires: browserId, windowId, tabId, readablePath, value; optional typing.",
+			"Requires: browserId, windowId, tabId, readablePath, value; optional typing, append.",
 			FILL_TYPING,
+			FILL_APPEND,
 			PAGE_CHANGE_RETURNS,
 			"Note: fields that reformat input (masks, auto-casing, maxlength) succeed with the reformatted value; re-read the tuple's value to confirm what was stored.",
 			"On ok=false: the reason says why (not visible, disabled, covered by <el>, detached, malformed value for the input type, element not fillable); fix the value or re-read readable-elements and pick a fresh id.",

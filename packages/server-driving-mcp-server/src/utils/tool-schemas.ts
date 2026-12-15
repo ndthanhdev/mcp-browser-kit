@@ -20,7 +20,14 @@ const fillTypingSchema = z
 	])
 	.optional()
 	.describe(
-		'How to write into text inputs and textareas: "auto" (default) types up to 200 characters and inserts longer text in one step, falling back to typing; "human" always types with key events per character; "fast" always inserts in one step',
+		'How to write into text inputs and textareas: "auto" (default) types up to 100 characters and inserts longer text in one step, falling back to typing; "human" always types with key events per character, at most 100 characters per call; "fast" always inserts in one step',
+	);
+
+const fillAppendSchema = z
+	.boolean()
+	.optional()
+	.describe(
+		"Add the text after the field's current content instead of replacing it; use it to continue long text across calls",
 	);
 
 /** Identifies a tab: browserId + windowId + tabId, all read from context. */
@@ -60,6 +67,7 @@ export const coordinateTextInputSchema = {
 	...coordinateSchema,
 	value: z.string().describe("Text to enter into the input field"),
 	typing: fillTypingSchema,
+	append: fillAppendSchema,
 };
 
 export const readableElementSchema = {
@@ -75,6 +83,7 @@ export const readableElementTextInputSchema = {
 	...readableElementSchema,
 	value: z.string().describe("Text to enter into the input field"),
 	typing: fillTypingSchema,
+	append: fillAppendSchema,
 };
 
 /** Identifies a single element for an HTML read: browserId + tabId + readablePath. */
@@ -301,6 +310,18 @@ export const pageChangeOutputSchema = createOverOutputSchema({
 		.optional()
 		.describe(
 			"The browser extension is outdated and cannot report what changed; re-read readable-elements to see the result",
+		),
+	partial: z
+		.object({
+			typed: z.number().describe("Characters written by this call"),
+			total: z.number().describe("Characters in the value"),
+			next: z
+				.string()
+				.describe("Up to the first 20 characters not yet written"),
+		})
+		.optional()
+		.describe(
+			"Present when a fill wrote only part of its text; send the rest with append: true, starting with next",
 		),
 });
 

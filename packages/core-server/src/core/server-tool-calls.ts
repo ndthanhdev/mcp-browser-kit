@@ -3,7 +3,7 @@ import type {
 	ExtensionTabInfo,
 	ExtensionToolCallInputPort,
 	ExtensionWindowInfo,
-	FillTyping,
+	FillTextOptions,
 	PageChange,
 	PageSaveFormat,
 	PageSaveResult,
@@ -15,6 +15,7 @@ import type {
 import type { MessageChannelRpcClient } from "@mcp-browser-kit/core-utils";
 import {
 	isBrowserInternalUrl,
+	isMissingProcedureError,
 	shortChannelId,
 } from "@mcp-browser-kit/core-utils";
 import type {
@@ -41,6 +42,22 @@ import {
 } from "../utils/build-human-message";
 import { normalizePageChange } from "../utils/normalize-page-change";
 import { ExtensionChannelManager } from "./extension-channel-manager";
+
+/**
+ * Rejection handler for append calls: an extension that predates append lacks
+ * the procedure, so explain how to fix it instead of passing on the raw RPC
+ * error. Nothing was written in that case.
+ */
+const explainMissingAppend =
+	(procedure: string) =>
+	(error: unknown): never => {
+		if (isMissingProcedureError(error, procedure)) {
+			throw new Error(
+				"This browser's extension does not support append; update the MCP Browser Kit extension",
+			);
+		}
+		throw error;
+	};
 
 @injectable()
 export class ToolCallUseCases implements ServerToolCallsInputPort {
@@ -457,24 +474,39 @@ export class ToolCallUseCases implements ServerToolCallsInputPort {
 		tabId: string,
 		readablePath: string,
 		value: string,
-		typing?: FillTyping,
+		options: FillTextOptions = {},
 	): Promise<PageChange> => {
+		const { typing, append = false } = options;
 		this.logger.info(
-			`Filling text to element ${readablePath} in tab: ${browserId}/${tabId} (typing: ${typing ?? "auto"})`,
+			`Filling text to element ${readablePath} in tab: ${browserId}/${tabId} (typing: ${typing ?? "auto"}, append: ${append})`,
 		);
 
 		try {
 			const rpcClient = await this.getTabRpc(browserId, tabId);
-			const pageChange = await rpcClient.call({
-				method: "fillTextToElement" as const,
-				args: [
-					tabId,
-					readablePath,
-					value,
+			const args = [
+				tabId,
+				readablePath,
+				value,
+				{
 					typing,
-				],
-				extraArgs: {},
-			});
+				},
+			] as const;
+			const pageChange = await (append
+				? rpcClient.call({
+						method: "appendTextToElement" as const,
+						args: [
+							...args,
+						],
+						extraArgs: {},
+					})
+				: rpcClient.call({
+						method: "fillTextToElement" as const,
+						args: [
+							...args,
+						],
+						extraArgs: {},
+					})
+			).catch(explainMissingAppend("appendTextToElement"));
 
 			this.logger.info("Text filled to element successfully");
 			return normalizePageChange(pageChange);
@@ -662,7 +694,7 @@ export class ToolCallUseCases implements ServerToolCallsInputPort {
 		}
 	};
 
-	// biome-ignore lint/complexity/useMaxParams: positional args mirror ServerToolCallsInputPort; typing is the optional trailing one
+	// biome-ignore lint/complexity/useMaxParams: positional args mirror ServerToolCallsInputPort; options is the optional trailing one
 	fillTextToCoordinates = async (
 		browserId: string,
 		_windowId: string,
@@ -670,25 +702,40 @@ export class ToolCallUseCases implements ServerToolCallsInputPort {
 		x: number,
 		y: number,
 		value: string,
-		typing?: FillTyping,
+		options: FillTextOptions = {},
 	): Promise<PageChange> => {
+		const { typing, append = false } = options;
 		this.logger.info(
-			`Filling text to coordinates (${x}, ${y}) in tab: ${browserId}/${tabId} (typing: ${typing ?? "auto"})`,
+			`Filling text to coordinates (${x}, ${y}) in tab: ${browserId}/${tabId} (typing: ${typing ?? "auto"}, append: ${append})`,
 		);
 
 		try {
 			const rpcClient = await this.getTabRpc(browserId, tabId);
-			const pageChange = await rpcClient.call({
-				method: "fillTextToCoordinates" as const,
-				args: [
-					tabId,
-					x,
-					y,
-					value,
+			const args = [
+				tabId,
+				x,
+				y,
+				value,
+				{
 					typing,
-				],
-				extraArgs: {},
-			});
+				},
+			] as const;
+			const pageChange = await (append
+				? rpcClient.call({
+						method: "appendTextToCoordinates" as const,
+						args: [
+							...args,
+						],
+						extraArgs: {},
+					})
+				: rpcClient.call({
+						method: "fillTextToCoordinates" as const,
+						args: [
+							...args,
+						],
+						extraArgs: {},
+					})
+			).catch(explainMissingAppend("appendTextToCoordinates"));
 
 			this.logger.info("Text filled to coordinates successfully");
 			return normalizePageChange(pageChange);

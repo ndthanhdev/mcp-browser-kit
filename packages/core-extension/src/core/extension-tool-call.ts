@@ -11,7 +11,8 @@ import {
 import type {
 	ExtensionContext,
 	ExtensionToolName,
-	FillTyping,
+	FillProgress,
+	FillTextOptions,
 	PageChange,
 	PageSaveFormat,
 	PageSaveResult,
@@ -40,11 +41,12 @@ export class ToolCallHandlersUseCase implements ExtensionToolCallInputPort {
 	 * Runs a page-modifying action and reports what it changed. The "before"
 	 * snapshot is not committed as the latest context; element ids resolve
 	 * either way. If the action fails because the page navigated away
-	 * mid-call, the navigation is the result, not an error.
+	 * mid-call, the navigation is the result, not an error. Progress returned
+	 * by a fill that wrote only part of its text is reported as `partial`.
 	 */
 	private withPageChange = async (
 		tabId: string,
-		act: () => Promise<void>,
+		act: () => Promise<FillProgress | undefined> | Promise<void>,
 	): Promise<PageChange> => {
 		const beforeState = await this.browserDriver.waitForTabSettled(tabId);
 		const before = await this.browserDriver.loadTabContext(tabId, {
@@ -53,11 +55,17 @@ export class ToolCallHandlersUseCase implements ExtensionToolCallInputPort {
 		});
 
 		let actError: unknown;
+		let partial: FillProgress | undefined;
 		try {
-			await act();
+			partial = (await act()) ?? undefined;
 		} catch (error) {
 			actError = error;
 		}
+		const progress = partial
+			? {
+					partial,
+				}
+			: {};
 
 		const afterState = await this.browserDriver.waitForTabSettled(
 			tabId,
@@ -78,6 +86,7 @@ export class ToolCallHandlersUseCase implements ExtensionToolCallInputPort {
 				added: 0,
 				removed: 0,
 				tooLarge: true,
+				...progress,
 			};
 		}
 
@@ -93,6 +102,7 @@ export class ToolCallHandlersUseCase implements ExtensionToolCallInputPort {
 			...diff,
 			navigated: false,
 			url: afterState.url,
+			...progress,
 		};
 	};
 
@@ -215,10 +225,27 @@ export class ToolCallHandlersUseCase implements ExtensionToolCallInputPort {
 		x: number,
 		y: number,
 		value: string,
-		typing?: FillTyping,
+		options?: FillTextOptions,
 	): Promise<PageChange> =>
 		this.withPageChange(tabId, () =>
-			this.browserDriver.fillTextToCoordinates(tabId, x, y, value, typing),
+			this.browserDriver.fillTextToCoordinates(tabId, x, y, value, {
+				...options,
+				append: false,
+			}),
+		);
+
+	appendTextToCoordinates = (
+		tabId: string,
+		x: number,
+		y: number,
+		value: string,
+		options?: FillTextOptions,
+	): Promise<PageChange> =>
+		this.withPageChange(tabId, () =>
+			this.browserDriver.fillTextToCoordinates(tabId, x, y, value, {
+				...options,
+				append: true,
+			}),
 		);
 
 	clickOnElement = (tabId: string, readablePath: string): Promise<PageChange> =>
@@ -230,14 +257,35 @@ export class ToolCallHandlersUseCase implements ExtensionToolCallInputPort {
 		tabId: string,
 		readablePath: string,
 		value: string,
-		typing?: FillTyping,
+		options?: FillTextOptions,
 	): Promise<PageChange> =>
 		this.withPageChange(tabId, () =>
 			this.browserDriver.fillTextToElementByReadablePath(
 				tabId,
 				readablePath,
 				value,
-				typing,
+				{
+					...options,
+					append: false,
+				},
+			),
+		);
+
+	appendTextToElement = (
+		tabId: string,
+		readablePath: string,
+		value: string,
+		options?: FillTextOptions,
+	): Promise<PageChange> =>
+		this.withPageChange(tabId, () =>
+			this.browserDriver.fillTextToElementByReadablePath(
+				tabId,
+				readablePath,
+				value,
+				{
+					...options,
+					append: true,
+				},
 			),
 		);
 

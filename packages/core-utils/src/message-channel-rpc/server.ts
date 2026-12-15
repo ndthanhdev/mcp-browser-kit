@@ -34,6 +34,27 @@ const resolveProcedure = (
 	return typeof current === "function" ? (current as Func) : undefined;
 };
 
+/**
+ * The reason {@link MessageChannelRpcServer} rejects a call to a procedure it
+ * does not have, e.g. one added in a newer version of the other side.
+ */
+export const missingProcedureReason = (procedure: string): string =>
+	`Procedure ${procedure} not found`;
+
+/** Whether an RPC rejection means the remote side lacks `procedure`. */
+export const isMissingProcedureError = (
+	error: unknown,
+	procedure: string,
+): boolean => {
+	const message =
+		error instanceof Error
+			? error.message
+			: typeof error === "string"
+				? error
+				: undefined;
+	return message?.includes(missingProcedureReason(procedure)) ?? false;
+};
+
 export class MessageChannelRpcServer<
 	T extends {},
 	U extends ExtractProcedures<T> = ExtractProcedures<T>,
@@ -92,7 +113,7 @@ export class MessageChannelRpcServer<
 			return Promise.resolve({
 				id,
 				isOk: false,
-				result: `Procedure ${procedure} not found`,
+				result: missingProcedureReason(procedure),
 			});
 		}
 

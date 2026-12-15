@@ -20,6 +20,23 @@ export type ScrollDirection = "up" | "down" | "left" | "right";
  */
 export type FillTyping = "auto" | "human" | "fast";
 
+export interface FillTextOptions {
+	typing?: FillTyping;
+	/** Add the text after the field's current content instead of replacing it. */
+	append?: boolean;
+}
+
+/**
+ * How much of a fill's text was written when it stopped early (the per-call
+ * typing cap or the typing time limit). Counts are Unicode code points.
+ */
+export interface FillProgress {
+	typed: number;
+	total: number;
+	/** Up to the first 20 characters not yet written, to resume from. */
+	next: string;
+}
+
 export interface TabSpecificTool {
 	captureTab(tabId: string): Promise<Screenshot>;
 	savePage(tabId: string, format: PageSaveFormat): Promise<PageSaveResult>;
@@ -42,13 +59,34 @@ export interface TabSpecificTool {
 		x: number,
 		y: number,
 		value: string,
-		typing?: FillTyping,
+		options?: FillTextOptions,
 	): Promise<PageChange>;
 	fillTextToElement(
 		tabId: string,
 		readablePath: string,
 		value: string,
-		typing?: FillTyping,
+		options?: FillTextOptions,
+	): Promise<PageChange>;
+	/**
+	 * Separate from `fillTextToCoordinates` so an extension that predates append
+	 * rejects the call instead of replacing the field.
+	 */
+	appendTextToCoordinates(
+		tabId: string,
+		x: number,
+		y: number,
+		value: string,
+		options?: FillTextOptions,
+	): Promise<PageChange>;
+	/**
+	 * Separate from `fillTextToElement` so an extension that predates append
+	 * rejects the call instead of replacing the field.
+	 */
+	appendTextToElement(
+		tabId: string,
+		readablePath: string,
+		value: string,
+		options?: FillTextOptions,
 	): Promise<PageChange>;
 	loadTabContext(tabId: string): Promise<TabContext>;
 	getReadableElements: (tabId: string) => Promise<ReadableElementRecord[]>;
