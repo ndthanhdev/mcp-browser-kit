@@ -1,43 +1,46 @@
 import { describe, expect, it } from "vitest";
 import { config } from "../config";
-import { fillProgress, resolveFillTyping } from "./fill-typing";
+import { fillProgress, resolveFillMethod } from "./fill-method";
 
 const text = (length: number) => "a".repeat(length);
 
-describe("resolveFillTyping", () => {
-	const cap = config.humanTypingMaxChars;
-
-	it.each([
-		undefined,
-		"auto",
-	] as const)("types values up to the cap when mode is %s", (mode) => {
-		expect(resolveFillTyping(mode, "")).toBe("human");
-		expect(resolveFillTyping(mode, text(cap))).toBe("human");
-	});
+describe("resolveFillMethod", () => {
+	const cap = config.keystrokesMaxChars;
 
 	it.each([
 		undefined,
 		"auto",
 	] as const)(
-		"inserts values over the cap in one step when mode is %s",
-		(mode) => {
-			expect(resolveFillTyping(mode, text(cap + 1))).toBe("fast");
+		"sends keystrokes for values up to the cap when method is %s",
+		(method) => {
+			expect(resolveFillMethod(method, "")).toBe("keystrokes");
+			expect(resolveFillMethod(method, text(cap))).toBe("keystrokes");
+		},
+	);
+
+	it.each([
+		undefined,
+		"auto",
+	] as const)(
+		"inserts values over the cap in one step when method is %s",
+		(method) => {
+			expect(resolveFillMethod(method, text(cap + 1))).toBe("insert");
 		},
 	);
 
 	it("counts emoji as one character each", () => {
-		expect(resolveFillTyping(undefined, "😀".repeat(cap))).toBe("human");
-		expect(resolveFillTyping(undefined, "😀".repeat(cap + 1))).toBe("fast");
+		expect(resolveFillMethod(undefined, "😀".repeat(cap))).toBe("keystrokes");
+		expect(resolveFillMethod(undefined, "😀".repeat(cap + 1))).toBe("insert");
 	});
 
-	it("keeps an explicit human mode for any length", () => {
-		expect(resolveFillTyping("human", "hello")).toBe("human");
-		expect(resolveFillTyping("human", text(10_000))).toBe("human");
+	it("keeps explicit keystrokes for any length", () => {
+		expect(resolveFillMethod("keystrokes", "hello")).toBe("keystrokes");
+		expect(resolveFillMethod("keystrokes", text(10_000))).toBe("keystrokes");
 	});
 
-	it("keeps an explicit fast mode for any length", () => {
-		expect(resolveFillTyping("fast", "hello")).toBe("fast");
-		expect(resolveFillTyping("fast", text(10_000))).toBe("fast");
+	it("keeps an explicit insert for any length", () => {
+		expect(resolveFillMethod("insert", "hello")).toBe("insert");
+		expect(resolveFillMethod("insert", text(10_000))).toBe("insert");
 	});
 
 	it("uses a 100-character cap", () => {

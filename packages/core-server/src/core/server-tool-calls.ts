@@ -476,9 +476,9 @@ export class ToolCallUseCases implements ServerToolCallsInputPort {
 		value: string,
 		options: FillTextOptions = {},
 	): Promise<PageChange> => {
-		const { typing, append = false } = options;
+		const { method, append = false } = options;
 		this.logger.info(
-			`Filling text to element ${readablePath} in tab: ${browserId}/${tabId} (typing: ${typing ?? "auto"}, append: ${append})`,
+			`Filling text to element ${readablePath} in tab: ${browserId}/${tabId} (method: ${method ?? "auto"}, append: ${append})`,
 		);
 
 		try {
@@ -488,7 +488,7 @@ export class ToolCallUseCases implements ServerToolCallsInputPort {
 				readablePath,
 				value,
 				{
-					typing,
+					method,
 				},
 			] as const;
 			const pageChange = await (append
@@ -704,9 +704,9 @@ export class ToolCallUseCases implements ServerToolCallsInputPort {
 		value: string,
 		options: FillTextOptions = {},
 	): Promise<PageChange> => {
-		const { typing, append = false } = options;
+		const { method, append = false } = options;
 		this.logger.info(
-			`Filling text to coordinates (${x}, ${y}) in tab: ${browserId}/${tabId} (typing: ${typing ?? "auto"}, append: ${append})`,
+			`Filling text to coordinates (${x}, ${y}) in tab: ${browserId}/${tabId} (method: ${method ?? "auto"}, append: ${append})`,
 		);
 
 		try {
@@ -717,7 +717,7 @@ export class ToolCallUseCases implements ServerToolCallsInputPort {
 				y,
 				value,
 				{
-					typing,
+					method,
 				},
 			] as const;
 			const pageChange = await (append

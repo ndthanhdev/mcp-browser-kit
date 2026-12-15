@@ -85,7 +85,7 @@ test.describe("Rich Input Tools", () => {
 			expect(editor?.[3]).toBe("Hello from MCP");
 		});
 
-		test("ignores human typing mode and fills the editor the same way", async ({
+		test("ignores the keystrokes method and fills the editor the same way", async ({
 			testAppPage,
 			mcpClientPage,
 		}) => {
@@ -99,7 +99,7 @@ test.describe("Rich Input Tools", () => {
 				...tab,
 				readablePath: editorPath,
 				value: "Hello from MCP",
-				typing: "human",
+				method: "keystrokes",
 			});
 
 			expect(result.structuredContent?.ok).toBe(true);
@@ -239,7 +239,7 @@ test.describe("Rich Input Tools", () => {
 			});
 		}
 
-		test("ignores human typing mode on a date input", async ({
+		test("ignores the keystrokes method on a date input", async ({
 			testAppPage,
 			mcpClientPage,
 		}) => {
@@ -253,7 +253,7 @@ test.describe("Rich Input Tools", () => {
 				...tab,
 				readablePath: path,
 				value: "2026-12-15",
-				typing: "human",
+				method: "keystrokes",
 			});
 
 			expect(result.structuredContent?.ok).toBe(true);

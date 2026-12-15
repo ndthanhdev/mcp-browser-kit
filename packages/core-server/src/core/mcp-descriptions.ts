@@ -4,8 +4,8 @@ import type { McpDescriptionsInputPort } from "../input-ports";
 const PAGE_CHANGE_RETURNS =
 	"Returns: after auto-waiting, value { changed, navigated, url, added, removed, tooLarge, diff? } — diff shows readable elements added (+), removed (-) and nearby unchanged ones, with their element ids. No diff when tooLarge or navigated: re-read readable-elements.";
 
-const FILL_TYPING =
-	'Typing (text inputs and textareas only): omitted or "auto" types up to 100 characters; longer text is inserted in one step, falling back to typing if the field rejects it. "human" always types at a human pace, with key events for every character and a short pause after each: use it when the page reacts to individual key presses (autocomplete, character counters). "fast" inserts in one step and never types. A call types at most 100 characters, so for longer text in typing-sensitive fields send pieces of up to 100 characters: the first without append, the rest with append: true.';
+const FILL_METHOD =
+	'Method (text inputs and textareas only): omitted or "auto" sends keystrokes for up to 100 characters; longer text is inserted in one step, falling back to keystrokes if the field rejects it. "keystrokes" sends a key event for every character with a short pause after each: use it when the page reacts to individual key presses (autocomplete, character counters). "insert" writes the value in one step and never sends keystrokes. A call sends at most 100 keystrokes, so for longer text in keystroke-sensitive fields send pieces of up to 100 characters: the first without append, the rest with append: true.';
 
 const FILL_APPEND =
 	"append: true adds the text after the field's current content instead of replacing it (text inputs, textareas and rich-text editors; not date/time/color/range inputs). When the result has value.partial { typed, total, next }, only typed of total characters were written: call again with append: true and the remaining text, which starts with next.";
@@ -113,8 +113,8 @@ export class McpDescriptionsUseCases implements McpDescriptionsInputPort {
 			"Replace the text of the input, textarea or rich-text editor at (x, y), including inside iframes.",
 			"When: fallback for inputs without a readablePath.",
 			"How: coordinates from recent captureTab; submit via clickOnCoordinates on submit button or hitEnterOnCoordinates.",
-			"Requires: browserId, windowId, tabId, x, y, value; optional typing, append.",
-			FILL_TYPING,
+			"Requires: browserId, windowId, tabId, x, y, value; optional method, append.",
+			FILL_METHOD,
 			FILL_APPEND,
 			PAGE_CHANGE_RETURNS,
 			"On ok=false: re-capture the tab and recompute x/y.",
@@ -152,8 +152,8 @@ export class McpDescriptionsUseCases implements McpDescriptionsInputPort {
 			"Replace the text of an <input>, <textarea> or contenteditable rich-text editor by readablePath.",
 			"When: primary fill method on MV2 and MV3. Also handles native <input> date/time/datetime-local/month/week/color/range when value is in the exact format (date YYYY-MM-DD, time HH:MM, datetime-local YYYY-MM-DDTHH:MM, month YYYY-MM, week YYYY-Www, color #rrggbb, range a number on its min/max/step grid).",
 			"How: readablePath from first element of [path, role, text, value?] tuple in readable-elements. A <label> path fills its associated control; any element inside a rich-text editor fills the whole editor. Submit via clickOnElement on submit button or hitEnterOnElement.",
-			"Requires: browserId, windowId, tabId, readablePath, value; optional typing, append.",
-			FILL_TYPING,
+			"Requires: browserId, windowId, tabId, readablePath, value; optional method, append.",
+			FILL_METHOD,
 			FILL_APPEND,
 			PAGE_CHANGE_RETURNS,
 			"Note: fields that reformat input (masks, auto-casing, maxlength) succeed with the reformatted value; re-read the tuple's value to confirm what was stored.",

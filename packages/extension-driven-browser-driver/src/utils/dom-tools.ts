@@ -231,13 +231,13 @@ const setNativeValue = (
 };
 
 /**
- * Types up to `config.humanTypingMaxChars` of `chars` (Unicode code points)
- * after `base`, one at a time: keydown, keypress, a value update, input and
- * keyup, then a 30–100 ms pause. Stops early once `deadline` (epoch ms)
- * passes, so typing never outlives the tool call. Returns how many characters
- * were typed; throws if none were, so the attempt counts as failed.
+ * Sends keystrokes for up to `config.keystrokesMaxChars` of `chars` (Unicode
+ * code points) after `base`, one at a time: keydown, keypress, a value update,
+ * input and keyup, then a 30–100 ms pause. Stops early once `deadline` (epoch
+ * ms) passes, so keystrokes never outlive the tool call. Returns how many
+ * characters were typed; throws if none were, so the attempt counts as failed.
  */
-export const typeTextHumanLike = async (
+export const typeKeystrokes = async (
 	element: HTMLInputElement | HTMLTextAreaElement,
 	chars: readonly string[],
 	{
@@ -249,7 +249,7 @@ export const typeTextHumanLike = async (
 	},
 ): Promise<number> => {
 	element.focus();
-	const limit = Math.min(chars.length, config.humanTypingMaxChars);
+	const limit = Math.min(chars.length, config.keystrokesMaxChars);
 
 	let typed = 0;
 	let text = base;
@@ -284,7 +284,9 @@ export const typeTextHumanLike = async (
 		}
 	}
 	if (typed === 0) {
-		throw new Error("No characters typed before the typing time limit ran out");
+		throw new Error(
+			"No characters typed before the keystroke time limit ran out",
+		);
 	}
 	element.dispatchEvent(
 		new Event("change", {

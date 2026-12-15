@@ -1,7 +1,7 @@
 import type {
 	ExtensionToolName,
+	FillMethod,
 	FillTextOptions,
-	FillTyping,
 	PageChange,
 	ReadableElementRecord,
 	ScrollDirection,
@@ -177,13 +177,13 @@ export type ServerToolArgsMap = {
 		x: number;
 		y: number;
 		value: string;
-		typing?: FillTyping;
+		method?: FillMethod;
 		append?: boolean;
 	};
 	fillTextToElement: TabRef & {
 		readablePath: string;
 		value: string;
-		typing?: FillTyping;
+		method?: FillMethod;
 		append?: boolean;
 	};
 	getContext: Record<string, never>;

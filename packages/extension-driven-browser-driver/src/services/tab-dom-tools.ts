@@ -16,7 +16,7 @@ import {
 } from "../utils/auto-wait";
 import { documentId } from "../utils/document-id";
 import * as dom from "../utils/dom-tools";
-import { fillProgress, resolveFillTyping } from "../utils/fill-typing";
+import { fillProgress, resolveFillMethod } from "../utils/fill-method";
 import { CORRELATE_MESSAGE_TYPE } from "../utils/frame-correlation";
 import { TabAnimationTools } from "./tab-animation-tools";
 import { TabContextStore } from "./tab-context-store";
@@ -121,21 +121,21 @@ interface FillStrategy {
 const fillStrategies = (
 	target: dom.FillTarget,
 	chars: readonly string[],
-	{ typing, append = false }: FillTextOptions,
+	{ method, append = false }: FillTextOptions,
 ): FillStrategy[] => {
 	const value = chars.join("");
 	const all = chars.length;
 	switch (target.kind) {
 		case "text": {
-			const typeIt: FillStrategy = {
-				label: "human-like-typing",
+			const keystrokes: FillStrategy = {
+				label: "keystrokes",
 				act: (base) =>
-					dom.typeTextHumanLike(target.element, chars, {
+					dom.typeKeystrokes(target.element, chars, {
 						base,
-						deadline: Date.now() + config.humanTypingBudgetMs,
+						deadline: Date.now() + config.keystrokesBudgetMs,
 					}),
 			};
-			const insertIt: FillStrategy[] = [
+			const insert: FillStrategy[] = [
 				{
 					label: "exec-command",
 					act: async () => {
@@ -151,17 +151,17 @@ const fillStrategies = (
 					},
 				},
 			];
-			if (resolveFillTyping(typing, value) === "human") {
+			if (resolveFillMethod(method, value) === "keystrokes") {
 				return [
-					typeIt,
-					...insertIt,
+					keystrokes,
+					...insert,
 				];
 			}
-			return typing === "fast"
-				? insertIt
+			return method === "insert"
+				? insert
 				: [
-						...insertIt,
-						typeIt,
+						...insert,
+						keystrokes,
 					];
 		}
 		case "value":
@@ -390,7 +390,7 @@ export class TabDomTools {
 		options: FillTextOptions = {},
 	): Promise<FillProgress | undefined> => {
 		this.logger.info(
-			`Filling text to element at path: ${readablePath}, value length: ${value.length}, typing: ${options.typing ?? "auto"}, append: ${options.append ?? false}`,
+			`Filling text to element at path: ${readablePath}, value length: ${value.length}, method: ${options.method ?? "auto"}, append: ${options.append ?? false}`,
 		);
 		const element = this.contextStore.getElementFromPath(readablePath);
 		if (!element) {
@@ -421,7 +421,7 @@ export class TabDomTools {
 		options: FillTextOptions = {},
 	): Promise<FillProgress | undefined> => {
 		this.logger.info(
-			`Filling text at coordinates (${x}, ${y}), value length: ${value.length}, typing: ${options.typing ?? "auto"}, append: ${options.append ?? false}`,
+			`Filling text at coordinates (${x}, ${y}), value length: ${value.length}, method: ${options.method ?? "auto"}, append: ${options.append ?? false}`,
 		);
 		const element = document.elementFromPoint(x, y);
 		if (!element) {

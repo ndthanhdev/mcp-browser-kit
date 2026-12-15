@@ -12,15 +12,15 @@ const tabIdSchema = z
 	.string()
 	.describe("tabId from bk:///context browsers[].tabs[].id");
 
-const fillTypingSchema = z
+const fillMethodSchema = z
 	.enum([
 		"auto",
-		"human",
-		"fast",
+		"keystrokes",
+		"insert",
 	])
 	.optional()
 	.describe(
-		'How to write into text inputs and textareas: "auto" (default) types up to 100 characters and inserts longer text in one step, falling back to typing; "human" always types with key events per character, at most 100 characters per call; "fast" always inserts in one step',
+		'How to write into text inputs and textareas: "auto" (default) sends keystrokes for up to 100 characters and inserts longer text in one step, falling back to keystrokes; "keystrokes" sends a key event per character, at most 100 per call; "insert" always writes the value in one step',
 	);
 
 const fillAppendSchema = z
@@ -66,7 +66,7 @@ export const coordinateSchema = {
 export const coordinateTextInputSchema = {
 	...coordinateSchema,
 	value: z.string().describe("Text to enter into the input field"),
-	typing: fillTypingSchema,
+	method: fillMethodSchema,
 	append: fillAppendSchema,
 };
 
@@ -82,7 +82,7 @@ export const readableElementSchema = {
 export const readableElementTextInputSchema = {
 	...readableElementSchema,
 	value: z.string().describe("Text to enter into the input field"),
-	typing: fillTypingSchema,
+	method: fillMethodSchema,
 	append: fillAppendSchema,
 };
 

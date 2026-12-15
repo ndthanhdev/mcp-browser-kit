@@ -76,7 +76,7 @@ const openPage = async (
 	};
 };
 
-test.describe("Fill typing modes", () => {
+test.describe("Fill methods", () => {
 	test.beforeEach(async ({ mcpClientPage }) => {
 		test.setTimeout(30000);
 		await mcpClientPage.startServer();
@@ -158,7 +158,7 @@ test.describe("Fill typing modes", () => {
 			expect(await readKeydowns()).toHaveLength(0);
 		});
 
-		test("fast mode fills very long text and syncs React state", async ({
+		test("insert fills very long text and syncs React state", async ({
 			testAppPage,
 			mcpClientPage,
 		}) => {
@@ -172,7 +172,7 @@ test.describe("Fill typing modes", () => {
 				...tab,
 				readablePath: path,
 				value,
-				typing: "fast",
+				method: "insert",
 			});
 
 			expect(result.structuredContent?.ok).toBe(true);
@@ -180,7 +180,7 @@ test.describe("Fill typing modes", () => {
 			expect(await reactMessage()).toBe(value);
 		});
 
-		test("human mode sends a keydown for every character", async ({
+		test("keystrokes send a keydown for every character", async ({
 			testAppPage,
 			mcpClientPage,
 		}) => {
@@ -193,7 +193,7 @@ test.describe("Fill typing modes", () => {
 				...tab,
 				readablePath: path,
 				value: "hello",
-				typing: "human",
+				method: "keystrokes",
 			});
 
 			expect(result.structuredContent?.ok).toBe(true);
@@ -201,7 +201,7 @@ test.describe("Fill typing modes", () => {
 			expect(await readKeydowns()).toHaveLength(5);
 		});
 
-		test("human mode pauses after every character", async ({
+		test("keystrokes pause after every character", async ({
 			testAppPage,
 			mcpClientPage,
 		}) => {
@@ -214,7 +214,7 @@ test.describe("Fill typing modes", () => {
 				...tab,
 				readablePath: path,
 				value: textOfLength(20),
-				typing: "human",
+				method: "keystrokes",
 			});
 
 			const times = await readKeydowns();
@@ -223,7 +223,7 @@ test.describe("Fill typing modes", () => {
 			expect(Math.min(...gaps)).toBeGreaterThanOrEqual(30);
 		});
 
-		test("human mode types exactly 100 characters in one call", async ({
+		test("keystrokes type exactly 100 characters in one call", async ({
 			testAppPage,
 			mcpClientPage,
 		}) => {
@@ -238,7 +238,7 @@ test.describe("Fill typing modes", () => {
 				...tab,
 				readablePath: path,
 				value,
-				typing: "human",
+				method: "keystrokes",
 			});
 
 			expect(result.structuredContent?.ok).toBe(true);
@@ -246,7 +246,7 @@ test.describe("Fill typing modes", () => {
 			await expect(textarea).toHaveValue(value);
 		});
 
-		test("human mode types the first 100 characters and reports the rest", async ({
+		test("keystrokes type the first 100 characters and report the rest", async ({
 			testAppPage,
 			mcpClientPage,
 		}) => {
@@ -261,7 +261,7 @@ test.describe("Fill typing modes", () => {
 				...tab,
 				readablePath: path,
 				value,
-				typing: "human",
+				method: "keystrokes",
 			});
 
 			expect(result.structuredContent?.ok).toBe(true);
@@ -332,7 +332,7 @@ test.describe("Fill typing modes", () => {
 					...tab,
 					readablePath: path,
 					value: value.slice(start, end),
-					typing: "human",
+					method: "keystrokes",
 					append: start > 0,
 				});
 				expect(result.structuredContent?.ok).toBe(true);
@@ -343,7 +343,7 @@ test.describe("Fill typing modes", () => {
 			expect(await readKeydowns()).toHaveLength(250);
 		});
 
-		test("rejects an unknown typing mode without touching the field", async ({
+		test("rejects an unknown method without touching the field", async ({
 			testAppPage,
 			mcpClientPage,
 		}) => {
@@ -356,7 +356,7 @@ test.describe("Fill typing modes", () => {
 				x: box.x + box.width / 2,
 				y: box.y + box.height / 2,
 				value: "hello",
-				typing: "slow",
+				method: "slow",
 			});
 
 			expect(result.isError).toBe(true);
@@ -386,7 +386,7 @@ test.describe("Fill typing modes", () => {
 			};
 		};
 
-		test("falls back to typing the first 100 characters by default", async ({
+		test("falls back to keystrokes for the first 100 characters by default", async ({
 			testAppPage,
 			mcpClientPage,
 		}) => {
@@ -412,7 +412,7 @@ test.describe("Fill typing modes", () => {
 			expect(await typingState.textContent()).toBe(value.slice(0, 100));
 		});
 
-		test("fast mode fails without changing the field", async ({
+		test("insert fails without changing the field", async ({
 			testAppPage,
 			mcpClientPage,
 		}) => {
@@ -425,7 +425,7 @@ test.describe("Fill typing modes", () => {
 				...tab,
 				readablePath: path,
 				value: "hello",
-				typing: "fast",
+				method: "insert",
 			});
 
 			expect(result.structuredContent?.ok).toBe(false);
@@ -483,7 +483,7 @@ test.describe("Fill typing modes", () => {
 				...tab,
 				readablePath: path,
 				value,
-				typing: "human",
+				method: "keystrokes",
 			});
 
 			expect(result.structuredContent?.ok).toBe(true);

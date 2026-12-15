@@ -74,7 +74,7 @@ const testScreens = [
 		path: "/typing-test",
 		title: "Typing Test",
 		description:
-			"Test fill typing modes on a field that only accepts typed characters",
+			"Test fill methods on a field that only accepts typed characters",
 	},
 ];
 

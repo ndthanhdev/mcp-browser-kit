@@ -14,21 +14,21 @@ import type { TabContext } from "./tab-context";
 export type ScrollDirection = "up" | "down" | "left" | "right";
 
 /**
- * How the fill tools write into text inputs and textareas: `human` types one
- * character at a time, `fast` inserts the whole value in one step, and `auto`
- * (the default) picks by value length.
+ * How the fill tools write into text inputs and textareas: `keystrokes` sends a
+ * key event per character, `insert` writes the whole value in one step, and
+ * `auto` (the default) picks by value length.
  */
-export type FillTyping = "auto" | "human" | "fast";
+export type FillMethod = "auto" | "keystrokes" | "insert";
 
 export interface FillTextOptions {
-	typing?: FillTyping;
+	method?: FillMethod;
 	/** Add the text after the field's current content instead of replacing it. */
 	append?: boolean;
 }
 
 /**
  * How much of a fill's text was written when it stopped early (the per-call
- * typing cap or the typing time limit). Counts are Unicode code points.
+ * keystroke cap or the keystroke time limit). Counts are Unicode code points.
  */
 export interface FillProgress {
 	typed: number;

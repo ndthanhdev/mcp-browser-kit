@@ -19,17 +19,17 @@ export const config = {
 	 */
 	tabCallTimeoutMs: 30_000,
 	/**
-	 * Most characters a single fill call types; the rest is reported as
+	 * Most keystrokes a single fill call sends; the rest is reported as
 	 * progress for the agent to send with `append`. Also the `auto` threshold:
-	 * values up to this long are typed, longer ones are inserted in one step
-	 * first. At the 100 ms maximum pause this is 10 s of typing.
+	 * values up to this long get keystrokes, longer ones are inserted in one
+	 * step first. At the 100 ms maximum pause this is 10 s of keystrokes.
 	 */
-	humanTypingMaxChars: 100,
+	keystrokesMaxChars: 100,
 	/**
-	 * Safety limit on typing within one call, for pages that handle each key
-	 * slowly: typing stops here and reports how far it got. Leaves room inside
-	 * `tabCallTimeoutMs` for the actionability wait, click animation,
-	 * verification and settling, so typing never outlives the call.
+	 * Safety limit on keystrokes within one call, for pages that handle each
+	 * key slowly: keystrokes stop here and report how far they got. Leaves room
+	 * inside `tabCallTimeoutMs` for the actionability wait, click animation,
+	 * verification and settling, so keystrokes never outlive the call.
 	 */
-	humanTypingBudgetMs: 15_000,
+	keystrokesBudgetMs: 15_000,
 };
