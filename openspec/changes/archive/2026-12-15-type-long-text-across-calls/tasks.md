@@ -32,6 +32,13 @@
 - [x] 5.1 Run the full e2e suite (`moon run ext-e2e:playwright-test`) and confirm everything passes.
 - [x] 5.2 Run `moon run scripts:biome-check` and `CI=true moon check` on every project except `scripts`; both pass. `scripts:openspec-validate` passes after this change is archived.
 
+## 6. Rename `typing` to `method`
+
+- [x] 6.1 In the extension, rename per design.md Decision 8: `FillTyping` → `FillMethod = "auto" | "keystrokes" | "insert"` and `FillTextOptions.typing` → `method` (`core-extension`); `resolveFillTyping` → `resolveFillMethod` returning `"keystrokes" | "insert"`, `typeTextHumanLike` → `typeKeystrokes`, `config.humanTypingMaxChars` / `humanTypingBudgetMs` → `keystrokesMaxChars` / `keystrokesBudgetMs`, strategy label `human-like-typing` → `keystrokes` (`extension-driven-browser-driver`), with the unit tests updated. Verify with `moon run extension-driven-browser-driver:vitest-test` and `yarn tsc --build apps/m3 apps/m2 apps/ext-wxt`.
+- [x] 6.2 On the server, take `{ method, append }` through `ServerToolCallsInputPort` and its argument types, `server-tool-calls.ts` and `interaction-tools.ts`; replace the `typing` schema field with `method` in both fill input schemas; reword both description copies for `"keystrokes"` / `"insert"`; record `method` in the prompt-evals fakes. Verify with `yarn tsc --build apps/server apps/prompt-evals`, the two description copies matching under `diff`, and a stdio `tools/list` showing `method` (and no `typing`) on both fill tools.
+- [x] 6.3 Rename `fill-typing-mode.spec.ts` to `fill-method.spec.ts`, update it and `rich-input-tools.spec.ts` to pass `method` (`"keystrokes"`, `"insert"`, invalid `"slow"`). Verify with `moon run ext-e2e:playwright-test -- fill-method rich-input-tools`.
+- [x] 6.4 Run `moon run scripts:biome-check`, `CI=true moon check` on every project except `scripts`, and the full e2e suite (`moon run ext-e2e:playwright-test`); all pass.
+
 ## Workflow follow-up
 
 - Get this plan reviewed, then implement with the `openspec-apply-change` skill.

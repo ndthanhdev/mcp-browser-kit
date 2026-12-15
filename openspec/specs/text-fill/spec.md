@@ -2,123 +2,177 @@
 
 ## Purpose
 
-Defines how the fill tools (`fillTextToElement` and `fillTextToCoordinates`) write text into page fields, including the typing mode an agent can choose and how long values are handled so they complete within the tool call.
+Defines how the fill tools (`fillTextToElement` and `fillTextToCoordinates`) write text into page fields, including the input method an agent can choose, appending, and how long values are handled across calls.
 
 ## Requirements
 
-### Requirement: Fill tools accept a typing mode
+### Requirement: Fill tools accept an input method
 
-`fillTextToElement` and `fillTextToCoordinates` SHALL accept an optional `typing` parameter with the values `"auto"`, `"human"` or `"fast"`. When `typing` is omitted, the tools SHALL behave as `"auto"`. Any other value SHALL be rejected by input validation before anything is written to the page.
+`fillTextToElement` and `fillTextToCoordinates` SHALL accept an optional `method` parameter with the values `"auto"`, `"keystrokes"` or `"insert"`. When `method` is omitted, the tools SHALL behave as `"auto"`. Any other value SHALL be rejected by input validation before anything is written to the page.
 
-#### Scenario: Omitted typing mode defaults to auto
-- **WHEN** an agent calls `fillTextToElement` without `typing`
-- **THEN** the fill behaves exactly as if `typing` were `"auto"`
+#### Scenario: Omitted method defaults to auto
+- **WHEN** an agent calls `fillTextToElement` without `method`
+- **THEN** the fill behaves exactly as if `method` were `"auto"`
 
-#### Scenario: Invalid typing mode is rejected
-- **WHEN** an agent calls `fillTextToCoordinates` with `typing: "slow"`
+#### Scenario: Invalid method is rejected
+- **WHEN** an agent calls `fillTextToCoordinates` with `method: "slow"`
 - **THEN** the call fails input validation
 - **AND** the target field's content is unchanged
 
-### Requirement: Human typing mode types every character
+### Requirement: Keystrokes method types every character
 
-With `typing: "human"`, a text-like `<input>` or a `<textarea>` SHALL be filled one character at a time, dispatching keyboard events and an `input` event for every character, followed by a `change` event at the end.
+With `method: "keystrokes"`, a text-like `<input>` or a `<textarea>` SHALL be filled one character at a time, dispatching keyboard events and an `input` event for every character, followed by a `change` event at the end.
 
 #### Scenario: Key handlers see every character
 - **GIVEN** a `<textarea>` with a `keydown` listener
-- **WHEN** an agent fills it with `"hello"` and `typing: "human"`
+- **WHEN** an agent fills it with `"hello"` and `method: "keystrokes"`
 - **THEN** the listener receives one `keydown` event for each of the 5 characters
 - **AND** the textarea's value is `"hello"`
 
-### Requirement: Human typing paces itself to fit a time budget
+#### Scenario: Every character is followed by a pause
+- **GIVEN** a `<textarea>` with a `keydown` listener recording timestamps
+- **WHEN** an agent fills it with a 20-character value and `method: "keystrokes"`
+- **THEN** consecutive `keydown` events are at least 30 ms apart
 
-Human typing SHALL finish within a time budget shorter than the tab-call timeout. Short values SHALL pause after every character; longer values SHALL be typed in bursts with pauses only between bursts, sized so the whole value fits the budget. Every character SHALL still get its own keyboard and `input` events.
+### Requirement: Keystrokes write at most 100 characters per call
 
-#### Scenario: Long text in human mode is typed in full
-- **GIVEN** a `<textarea>` with a `keydown` listener
-- **WHEN** an agent fills it with a 2,000-character value and `typing: "human"`
-- **THEN** the call returns `ok: true` within the tab-call timeout
-- **AND** the textarea's value equals the 2,000-character value
-- **AND** the listener received 2,000 `keydown` events
+When a call sends keystrokes (`method: "keystrokes"`, or `"auto"` falling back to keystrokes), it SHALL type at most 100 characters of the value, pausing 30–100 ms after each. If the value is longer, it SHALL type the first 100 characters and return `ok: true` with progress for the rest. Characters are counted as Unicode code points.
+
+#### Scenario: Value longer than 100 characters
+- **GIVEN** an empty `<textarea>`
+- **WHEN** an agent fills it with a 1,000-character value and `method: "keystrokes"`
+- **THEN** the call returns `ok: true` with progress `typed: 100`, `total: 1000`
+- **AND** the textarea's value equals the first 100 characters of the value
+
+#### Scenario: Value of exactly 100 characters
+- **WHEN** an agent fills a `<textarea>` with a 100-character value and `method: "keystrokes"`
+- **THEN** the call returns `ok: true` without progress
+- **AND** the textarea's value equals the whole value
 
 #### Scenario: Field is not modified after the call returns
-- **WHEN** a fill with `typing: "human"` returns
+- **WHEN** a fill with `method: "keystrokes"` returns
 - **THEN** the field's value does not change afterwards without further tool calls
 
-### Requirement: Typing that cannot finish fails clearly
+### Requirement: Keystrokes stop at a safety limit and report progress
 
-If typing cannot finish within the budget, for example because the page handles each key slowly, typing SHALL stop. Partial text left by a stopped or rejected attempt SHALL NOT count as a successful fill. When no attempt succeeds, the failure reason SHALL state how many characters were typed out of the total.
+Keystrokes SHALL stop once a time budget shorter than the tab-call timeout runs out, for example on a page that handles each key slowly. The call SHALL then return `ok: true` with progress for the characters typed so far. If no character could be typed, the call SHALL fail. Text left by a stopped or rejected attempt SHALL NOT be reported as more than what was actually typed.
 
-#### Scenario: Slow typing-only field
-- **GIVEN** a field that accepts only typed characters and takes 10 ms to handle each key
-- **WHEN** an agent fills it with a 2,000-character value and `typing: "human"`
-- **THEN** the call returns `ok: false` within the tab-call timeout
-- **AND** the reason states how many of the 2,000 characters were typed
+#### Scenario: Slow page
+- **GIVEN** a field that accepts only typed characters and takes 150 ms to handle each key
+- **WHEN** an agent fills it with a 100-character value and `method: "keystrokes"`
+- **THEN** the call returns `ok: true` within the tab-call timeout, with progress `typed` below 100 and `total: 100`
+- **AND** the field's value equals the first `typed` characters of the value
 - **AND** the field's value does not change after the call returns
 
-### Requirement: Fast typing mode inserts the value in one step
+### Requirement: Fill results report progress
 
-With `typing: "fast"`, a text-like `<input>` or a `<textarea>` SHALL receive the whole value in a single insertion that fires `input` events frameworks observe (for example React's `onChange`), without per-character keyboard events. Fast mode SHALL NOT fall back to typing.
+When a fill writes only part of the value, its result SHALL include `partial` with `typed` (characters written), `total` (characters in the value) and `next` (up to the first 20 characters not yet written), and its text summary SHALL tell the agent to send the rest with `append: true`. A fill that writes the whole value SHALL NOT include `partial`.
 
-#### Scenario: Fast fill of long text
+#### Scenario: Partial result
+- **WHEN** a keystrokes fill of 250 characters types the first 100
+- **THEN** the result includes `partial` with `typed: 100`, `total: 250` and `next` equal to characters 101–120 of the value
+- **AND** the text summary says to call again with `append: true` and the remaining 150 characters
+
+### Requirement: Insert method writes the value in one step
+
+With `method: "insert"`, a text-like `<input>` or a `<textarea>` SHALL receive the whole value in a single insertion that fires `input` events frameworks observe (for example React's `onChange`), without per-character keyboard events. The insert method SHALL NOT fall back to keystrokes.
+
+#### Scenario: Inserting long text
 - **GIVEN** a React-controlled `<textarea>`
-- **WHEN** an agent fills it with a 10,000-character value and `typing: "fast"`
+- **WHEN** an agent fills it with a 10,000-character value and `method: "insert"`
 - **THEN** the call returns `ok: true`
 - **AND** the textarea's value and the React component state both equal the 10,000-character value
 
 #### Scenario: No per-character key events
 - **GIVEN** a `<textarea>` with a `keydown` listener
-- **WHEN** an agent fills it with `"hello"` and `typing: "fast"`
+- **WHEN** an agent fills it with `"hello"` and `method: "insert"`
 - **THEN** the listener does not receive one `keydown` per character
 
-#### Scenario: Typing-only field rejects fast mode
+#### Scenario: Typing-only field rejects the insert method
 - **GIVEN** a field that accepts only typed characters
-- **WHEN** an agent fills it with `typing: "fast"`
+- **WHEN** an agent fills it with `method: "insert"`
 - **THEN** the call returns `ok: false`
 - **AND** the field's content is unchanged
 
-### Requirement: Auto typing mode chooses by value length
+### Requirement: Auto method chooses by value length
 
-With `typing: "auto"`, values of 200 characters or fewer SHALL be typed as in `"human"` mode. Longer values SHALL first be inserted in one step as in `"fast"` mode; if the field rejects the insert, they SHALL be typed as in `"human"` mode.
+With `method: "auto"`, values of 100 characters or fewer SHALL be typed as with `"keystrokes"`. Longer values SHALL first be written in one step as with `"insert"`; if the field rejects that, they SHALL be typed as with `"keystrokes"`, which types the first 100 characters and reports progress.
 
 #### Scenario: Short value is typed
 - **GIVEN** a `<textarea>` with a `keydown` listener
-- **WHEN** an agent fills it with a 50-character value and no `typing` parameter
+- **WHEN** an agent fills it with a 50-character value and no `method` parameter
 - **THEN** the listener receives one `keydown` event per character
 
 #### Scenario: Long value is inserted in one step
 - **GIVEN** a `<textarea>`
-- **WHEN** an agent fills it with a 1,000-character value and no `typing` parameter
-- **THEN** the call returns `ok: true` without per-character typing
+- **WHEN** an agent fills it with a 1,000-character value and no `method` parameter
+- **THEN** the call returns `ok: true` without per-character keystrokes
 - **AND** the textarea's value equals the 1,000-character value
 
-#### Scenario: Typing-only field falls back to typing
+#### Scenario: Typing-only field falls back to keystrokes
 - **GIVEN** a field that accepts only typed characters
-- **WHEN** an agent fills it with a 1,000-character value and no `typing` parameter
-- **THEN** the call returns `ok: true`
-- **AND** the field's value equals the 1,000-character value
+- **WHEN** an agent fills it with a 1,000-character value and no `method` parameter
+- **THEN** the call returns `ok: true` with progress `typed: 100`, `total: 1000`
+- **AND** the field's value equals the first 100 characters of the value
 
-### Requirement: Typing mode applies only to text inputs and textareas
+### Requirement: Input method applies only to text inputs and textareas
 
-The typing mode SHALL affect only text-like `<input>` elements and `<textarea>` elements. Rich-text editors (`contenteditable`) and value-type inputs (date, time, datetime-local, month, week, color, range) SHALL be filled the same way regardless of `typing`.
+The input method SHALL affect only text-like `<input>` elements and `<textarea>` elements. Rich-text editors (`contenteditable`) and value-type inputs (date, time, datetime-local, month, week, color, range) SHALL be filled the same way regardless of `method`.
 
-#### Scenario: Rich-text editor ignores typing mode
+#### Scenario: Rich-text editor ignores the method
 - **GIVEN** a contenteditable rich-text editor
-- **WHEN** an agent fills it with `typing: "human"`
-- **THEN** the editor is filled exactly as with `typing: "fast"`
+- **WHEN** an agent fills it with `method: "keystrokes"`
+- **THEN** the editor is filled exactly as with `method: "insert"`
 
-#### Scenario: Date input ignores typing mode
+#### Scenario: Date input ignores the method
 - **GIVEN** an `<input type="date">`
-- **WHEN** an agent fills it with `"2026-12-15"` and `typing: "human"`
+- **WHEN** an agent fills it with `"2026-12-15"` and `method: "keystrokes"`
 - **THEN** the input's value is `"2026-12-15"`, set in one step
+
+### Requirement: Fill tools can append
+
+`fillTextToElement` and `fillTextToCoordinates` SHALL accept an optional boolean `append`. When `append` is true, the text SHALL be added after the field's current content instead of replacing it, in text-like `<input>` elements, `<textarea>` elements and rich-text editors. When `append` is omitted or false, the content SHALL be replaced as before.
+
+#### Scenario: Append to a textarea
+- **GIVEN** a `<textarea>` containing `"Hello "`
+- **WHEN** an agent fills it with `"world"` and `append: true`
+- **THEN** the textarea's value is `"Hello world"`
+
+#### Scenario: Long text across several calls
+- **GIVEN** an empty `<textarea>` with a `keydown` listener
+- **WHEN** an agent types a 250-character value with `method: "keystrokes"` in three calls of 100, 100 and 50 characters, the last two with `append: true`
+- **THEN** every call returns `ok: true` without progress
+- **AND** the textarea's value equals the 250-character value
+- **AND** the listener received 250 `keydown` events
+
+#### Scenario: Append to a rich-text editor
+- **GIVEN** a contenteditable rich-text editor containing the paragraph `"First line"`
+- **WHEN** an agent fills it with `"\nSecond line"` and `append: true`
+- **THEN** the editor contains the paragraphs `"First line"` and `"Second line"`
+
+### Requirement: Append is rejected on value-type inputs
+
+`append: true` SHALL be rejected on value-type inputs (date, time, datetime-local, month, week, color, range) before anything is written, with a reason saying append is not supported for that input type.
+
+#### Scenario: Append to a date input
+- **GIVEN** an `<input type="date">` with value `"2026-12-15"`
+- **WHEN** an agent fills it with `"2026-12-16"` and `append: true`
+- **THEN** the call returns `ok: false` with a reason that append is not supported for `input[type=date]`
+- **AND** the input's value is still `"2026-12-15"`
 
 ### Requirement: Fill tools stay compatible across server and extension versions
 
-Adding the typing mode SHALL NOT break a server and extension of different minor versions. An extension that does not know the parameter SHALL keep its previous behavior, and a server that does not send it SHALL get `"auto"` behavior from a newer extension.
+Adding `method` and `append` SHALL NOT break a server and extension of different minor versions. An extension that does not know `method` SHALL keep its previous behavior, and a server that does not send it SHALL get `"auto"` behavior from a newer extension. An append request to an extension that does not support append SHALL fail without changing the field, with a reason telling the user to update the extension.
 
 #### Scenario: Older server with newer extension
-- **WHEN** a server that does not send `typing` asks a newer extension to fill a field
+- **WHEN** a server that does not send `method` asks a newer extension to fill a field
 - **THEN** the extension fills it using `"auto"` behavior
 
 #### Scenario: Newer server with older extension
-- **WHEN** a newer server sends `typing` to an extension that does not support it
+- **WHEN** a newer server sends `method` to an extension that does not support it
 - **THEN** the extension ignores the parameter and fills the field as before
+
+#### Scenario: Append with an older extension
+- **WHEN** an agent calls a fill tool with `append: true` on a browser whose extension does not support append
+- **THEN** the call returns `ok: false` with a reason telling the user to update the browser extension
+- **AND** the field's content is unchanged

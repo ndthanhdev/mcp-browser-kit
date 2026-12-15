@@ -15,22 +15,23 @@ See proposal.md (Why). Current state, as shipped by the archived change `2026-12
 ## Goals / Non-Goals
 
 **Goals:**
-- Typing always runs at the human pace: one character, then a 30–100 ms pause.
-- No single call types more than 100 characters, so a typing call takes about 10 s at most on a normal page.
+- Keystrokes always run at a human pace: one character, then a 30–100 ms pause.
+- No single call sends more than 100 keystrokes, so a keystrokes call takes about 10 s at most on a normal page.
+- Parameter and value names say what happens, so an agent can tell which one a page needs.
 - An agent can always continue: any partial fill tells it exactly how much was written and where to resume.
 - An append request can never silently replace a field.
 
 **Non-Goals:**
 - The server or extension splitting text across calls on its own.
 - Append on value-type inputs.
-- Typing modes for rich-text editors (they still fill in one step, now with optional append).
-- Changing `"fast"` behavior.
+- Input methods for rich-text editors (they still fill in one step, now with optional append).
+- Changing how the one-step insert works (old `"fast"`, now `"insert"`).
 
 ## Decisions
 
 ### 1. One options argument instead of positional flags
 
-Replace the trailing `typing?: FillTyping` with `options?: FillTextOptions` at every layer, where `FillTextOptions = { typing?: FillTyping; append?: boolean }` lives in `core-extension/src/types/extension-tools.ts`.
+Replace the trailing `typing?: FillTyping` with `options?: FillTextOptions` at every layer, where `FillTextOptions = { method?: FillMethod; append?: boolean }` lives in `core-extension/src/types/extension-tools.ts` (see Decision 8 for the names).
 
 Rationale: a second positional flag would push the server methods to 7–8 parameters and need more lint suppressions, and boolean positional arguments are easy to swap. `typing` is unreleased, so changing the fourth RPC argument from a string to an object breaks nobody; released servers send no fourth argument.
 
@@ -44,13 +45,13 @@ Alternatives: comparing extension versions (the release that ships append isn't 
 
 Inside the extension, `appendTextTo*` and `fillTextTo*` share one implementation with `append` set; the content script needs no version tolerance.
 
-### 3. Typing: one character per pause, at most 100 per call
+### 3. Keystrokes: one character per pause, at most 100 per call
 
-`typeTextHumanLike(element, chars, { base, deadline })` types `chars` (an array of Unicode code points) after `base` (`""` when replacing, the current value when appending):
+`typeKeystrokes(element, chars, { base, deadline })` (was `typeTextHumanLike`) types `chars` (an array of Unicode code points) after `base` (`""` when replacing, the current value when appending):
 
 - For each character: `keydown`, `keypress`, native-setter update to `base + chars[0..i]`, `input`, `keyup`, then a 30–100 ms pause capped at the time left. No pause after the last character.
-- It types at most `config.humanTypingMaxChars` (100) characters of the value.
-- The deadline (`config.humanTypingBudgetMs`, 15 s) is checked before each character. When it passes, typing stops.
+- It types at most `config.keystrokesMaxChars` (100) characters of the value.
+- The deadline (`config.keystrokesBudgetMs`, 15 s; was `humanTypingBudgetMs`) is checked before each character. When it passes, typing stops.
 - It returns the number of characters typed. If that is 0 it throws, so the strategy fails as before.
 - `change` is dispatched once after the last typed character.
 - Key event fields use `codePointAt(0)`, so emoji and other astral characters are typed whole.
@@ -63,12 +64,12 @@ Each strategy's `act` returns how many characters it wrote: one-step strategies 
 
 `fill` returns `FillProgress | undefined`: `{ typed: written, total: chars.length, next: chars.slice(written, written + 20).join("") }` when `written < total`. This replaces the "Typed N of M" error: running out of time is now a normal partial result, matching the 100-character cap.
 
-Strategy order is unchanged from the previous change; only `resolveFillTyping`'s threshold moves to `config.humanTypingMaxChars` and counts code points. `config.autoFastTypingThreshold` is removed, so one constant governs both the auto threshold and the per-call cap.
+Strategy order is unchanged from the previous change; `resolveFillTyping` becomes `resolveFillMethod` (returning `"keystrokes"` or `"insert"`), its threshold moves to `config.keystrokesMaxChars`, and it counts code points. The keystrokes strategy's label becomes `keystrokes` (was `human-like-typing`), since labels appear in failure reasons. `config.autoFastTypingThreshold` is removed, so one constant governs both the auto threshold and the per-call cap.
 
 ### 5. Append in each kind of field
 
 - **Text inputs and textareas:** `base` is the current value. `exec-command` puts the caret at the end (`setSelectionRange(len, len)`) and runs `insertText`; input types that don't support selection (`email`, `number`) throw there and fall through to `native-setter`, which sets `base + text`. Typing starts from `base`.
-- **Rich-text editors:** both rich strategies collapse the selection to the end of the editing host instead of selecting everything, then insert as today (line breaks become paragraphs). The expected text is `normalizeEditorText(before + text)`. Typing modes still don't apply.
+- **Rich-text editors:** both rich strategies collapse the selection to the end of the editing host instead of selecting everything, then insert as today (line breaks become paragraphs). The expected text is `normalizeEditorText(before + text)`. Input methods still don't apply.
 - **Value-type inputs:** `prepareFillValue` throws `Append is not supported for input[type=<type>]` when `append` is set, before the actionability wait or any write.
 
 ### 6. Progress travels as `PageChange.partial`
@@ -79,11 +80,23 @@ Rationale: agents already read the page-change result after every fill, so progr
 
 ### 7. Descriptions steer agents to split
 
-Both description copies (core-server and prompt provider) get: types at most 100 characters per call at a human pace; for longer text in typing-sensitive fields, send pieces of up to 100 characters, the first without `append` and the rest with `append: true`; if a result has `partial`, send the remaining text (starting with `partial.next`) with `append: true`; `"fast"` and `"auto"` still take long text in one call when the field accepts it.
+Both description copies (core-server and prompt provider) get: `"keystrokes"` sends at most 100 keystrokes per call at a human pace; for longer text in keystroke-sensitive fields, send pieces of up to 100 characters, the first without `append` and the rest with `append: true`; if a result has `partial`, send the remaining text (starting with `partial.next`) with `append: true`; `"insert"` and `"auto"` still take long text in one call when the field accepts it.
+
+### 8. Names: `method: "auto" | "keystrokes" | "insert"`
+
+The parameter is `method`, not `typing`, because one of its values doesn't type. The values name the mechanism an agent has to choose between:
+
+- `"keystrokes"` (was `"human"`): a key event per character with a pause after each. "Human" overclaimed: these events are synthetic and the page can tell.
+- `"insert"` (was `"fast"`): the value is written in one step, through the browser's `insertText` command where possible. "Fast" named a speed, not what happens, and it pairs naturally with `append`.
+
+Rejected: `"paste"` (no clipboard or paste events fire, so paste-aware pages would not react), `"fill"` (collides with the tool names), `"type"` (overloaded with input `type`), `"machine"` (both methods are automated).
+
+Internal names follow so logs and failure reasons match what agents send: `FillMethod`, `resolveFillMethod`, `typeKeystrokes`, `config.keystrokesMaxChars`, `config.keystrokesBudgetMs`, strategy label `keystrokes`. `partial.typed` keeps its name: partial results only come from keystrokes.
 
 ## Risks / Trade-offs
 
 - [Long typed text takes many tool calls: 10 for 1,000 characters] → That's the intended trade for human pacing. `"auto"` still inserts long text in one call wherever the field accepts it, so only typing-only fields pay this cost.
+- [Renaming `typing` breaks anyone already passing it] → It has never been released; this PR introduces and renames it.
 - [An agent ignores `partial` and moves on with incomplete text] → `partial` is in both the structured result and the text summary, and the descriptions say what to do with it. `ok` stays `true` because the call did what it promises; a hard failure would hide the progress that was made.
 - [Append on a field with a mask or auto-formatting yields something other than `before + text`] → Verification still accepts any non-empty change, as for replace fills; the agent re-reads the value.
 - [Putting the caret at the end isn't possible on some input types] → Those fall through to `native-setter`, which appends by value.
