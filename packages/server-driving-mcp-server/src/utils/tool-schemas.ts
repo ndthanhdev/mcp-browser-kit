@@ -20,14 +20,14 @@ const fillMethodSchema = z
 	])
 	.optional()
 	.describe(
-		'How to write into text inputs and textareas: "auto" (default) sends keystrokes for up to 100 characters and inserts longer text in one step, falling back to keystrokes; "keystrokes" sends a key event per character, at most 100 per call; "insert" always writes the value in one step',
+		'How to write into text inputs and textareas: "auto" (default) sends keystrokes for up to 100 characters and inserts longer text in one step, falling back to keystrokes; "keystrokes" sends a key event per character, at most 100 per call; "insert" always writes the value in one step; use "insert" when typing would change the text (auto-indenting or bracket-closing editors)',
 	);
 
 const fillAppendSchema = z
 	.boolean()
 	.optional()
 	.describe(
-		"Add the text after the field's current content instead of replacing it; use it to continue long text across calls",
+		"Add the text after the field's current content instead of replacing it: send only the new text when adding to existing content, or the rest of a partial fill",
 	);
 
 /** Identifies a tab: browserId + windowId + tabId, all read from context. */

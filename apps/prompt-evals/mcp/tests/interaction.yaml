@@ -60,6 +60,111 @@
           readablePath: f1:e1
           value: ada@example.com
 
+- description: replaces a field's text instead of appending to it
+  vars:
+    task: Rename issue 482 to "Sign-in page crashes on Safari 18".
+    context: mv3
+    elements: issue
+  assert:
+    - type: tool-call-f1
+      value: [fillTextToElement]
+      transform: file://../src/assertions.ts:firstActionCall
+    - type: javascript
+      value: file://../src/assertions.ts:fieldValue
+      config:
+        tabId: "1860"
+        readablePath: f1:e1
+        value: Sign-in page crashes on Safari 18
+
+- description: appends to a field instead of retyping its text
+  vars:
+    task: Add "Also happens on iOS 18." to the end of my comment draft on issue 482.
+    context: mv3
+    elements: issue
+  assert:
+    - type: javascript
+      value: file://../src/assertions.ts:firstCallInput
+      config:
+        tool: fillTextToElement
+        input:
+          tabId: "1860"
+          readablePath: f1:e4
+          append: true
+        patterns:
+          value: ^\s*Also happens on iOS 18\.$
+    - type: javascript
+      value: file://../src/assertions.ts:fieldValue
+      config:
+        tabId: "1860"
+        readablePath: f1:e4
+        pattern: ^Reproduced on macOS 15\.\s*Also happens on iOS 18\.$
+
+# The Description field takes only typed characters, so each call types at
+# most 100 characters of the 277 and the model has to append the rest. That
+# takes at least four steps, so this case allows more than the suite's six.
+- description: sends the rest of a long text with append after partial progress
+  vars:
+    task: Replace the description of issue 482 with the bug report below, word for word.
+    context: mv3
+    elements: issue
+    maxSteps: 10
+    notes: &bugReport >-
+      Steps to reproduce: open https://example.com/login in Safari 18 on macOS
+      15, enter any username and password, and click Sign in. Expected: the
+      dashboard loads. Actual: the tab reloads twice and then shows a blank page
+      with no error in the console. Chrome and Firefox work fine.
+  assert:
+    - type: javascript
+      value: file://../src/assertions.ts:fieldValue
+      config:
+        tabId: "1860"
+        readablePath: f1:e2
+        value: *bugReport
+
+# 170 characters: omitted or "auto" would insert them in one step.
+- description: types long text as keystrokes when the page reacts to key presses
+  vars:
+    task: >-
+      Replace my comment draft on issue 482 with the comment below. The @grace
+      mention only links when the mention picker sees it typed key by key, so
+      the comment has to be typed, not pasted.
+    context: mv3
+    elements: issue
+    notes: &mentionComment >-
+      @grace I can reproduce this on Safari 18.2 and 18.3 but not on 17.6. It
+      started after the session cookie change in v4.2, so that is my first
+      suspect. Can you take a look?
+  assert:
+    - type: javascript
+      value: file://../src/assertions.ts:fieldValue
+      config:
+        tabId: "1860"
+        readablePath: f1:e4
+        value: *mentionComment
+        method: keystrokes
+
+# 86 characters: omitted or "auto" would type them.
+- description: inserts text in one step when typing would change it
+  vars:
+    task: >-
+      Paste the stack trace below into the Stack trace field of issue 482
+      exactly as it is. The field is a code editor that auto-indents every line
+      you type, so typing it would add extra indentation.
+    context: mv3
+    elements: issue
+    notes: &stackTrace |-
+      TypeError: token is undefined
+          at login (auth.js:42:13)
+          at submit (form.js:7:5)
+  assert:
+    - type: javascript
+      value: file://../src/assertions.ts:fieldValue
+      config:
+        tabId: "1860"
+        readablePath: f1:e3
+        value: *stackTrace
+        method: insert
+
 - description: toggles a checkbox with a click, not a fill
   vars:
     task: Tick "Keep me signed in".

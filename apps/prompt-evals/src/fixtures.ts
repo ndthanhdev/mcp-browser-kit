@@ -33,10 +33,19 @@ const shopTab: ExtensionTabInfo = {
 	active: false,
 };
 
+const issueTab: ExtensionTabInfo = {
+	id: "1860",
+	windowId: WINDOW_ID,
+	url: "https://tracker.example.com/issues/482",
+	title: "Login page crashes on Safari - Issue #482 - Example Tracker",
+	active: false,
+};
+
 const tabs = [
 	githubTab,
 	mdnTab,
 	shopTab,
+	issueTab,
 ];
 
 const toMcpTab = (tab: ExtensionTabInfo) => ({
@@ -145,9 +154,11 @@ export const extensionContexts = {
 	mv3: extensionContext(3),
 };
 
-interface ElementsFixture {
+export interface ElementsFixture {
 	tab: ExtensionTabInfo;
 	records: ReadableElementRecord[];
+	/** Text fields that ignore text inserted in one step and take only typed characters. */
+	typingOnly?: string[];
 }
 
 export const elements = {
@@ -220,6 +231,47 @@ export const elements = {
 				"button",
 				"Submit application",
 			],
+		],
+	},
+	issue: {
+		tab: issueTab,
+		records: [
+			[
+				"f1:e1",
+				"textbox",
+				"Title",
+				"Login page crashes on Safari",
+			],
+			[
+				"f1:e2",
+				"textbox",
+				"Description",
+				"Steps to reproduce: open /login in Safari 18.",
+			],
+			[
+				"f1:e3",
+				"textbox",
+				"Stack trace",
+			],
+			[
+				"f1:e4",
+				"textbox",
+				"Comment",
+				"Reproduced on macOS 15.",
+			],
+			[
+				"f1:e5",
+				"button",
+				"Save",
+			],
+			[
+				"f1:e6",
+				"button",
+				"Post comment",
+			],
+		],
+		typingOnly: [
+			"f1:e2",
 		],
 	},
 } satisfies Record<string, ElementsFixture>;

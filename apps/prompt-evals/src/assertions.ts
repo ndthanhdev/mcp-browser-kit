@@ -9,6 +9,20 @@ export interface McpToolCall {
 	input: Record<string, unknown>;
 }
 
+/**
+ * Shape of `metadata.fields`: the content of each text field the model filled,
+ * as the MCP provider's fake browser tracks it.
+ */
+export interface FieldState {
+	tabId: string;
+	readablePath: string;
+	value: string;
+	/** Characters of `value` the model wrote as keystrokes. */
+	typed: number;
+	/** Characters of `value` the model wrote in one step. */
+	inserted: number;
+}
+
 interface MetadataContext {
 	metadata?: Record<string, unknown>;
 }
@@ -29,8 +43,22 @@ interface ToolListConfig {
 	tools: string[];
 }
 
+interface FieldValueConfig {
+	tabId: string;
+	readablePath: string;
+	/** The field's final content, exactly. */
+	value?: string;
+	/** Regular expression the field's final content must match. */
+	pattern?: string;
+	/** How every character the model wrote must have arrived. */
+	method?: "keystrokes" | "insert";
+}
+
 const toolCallsOf = (context: MetadataContext): McpToolCall[] =>
 	(context.metadata?.toolCalls as McpToolCall[] | undefined) ?? [];
+
+const fieldsOf = (context: MetadataContext): FieldState[] =>
+	(context.metadata?.fields as FieldState[] | undefined) ?? [];
 
 const describeCalls = (calls: McpToolCall[]): string =>
 	calls.length === 0
@@ -196,6 +224,50 @@ export const neverCalls = (
 	return forbidden.length === 0
 		? result(true, `None of [${tools.join(", ")}] called`)
 		: result(false, `Forbidden tool calls: ${describeCalls(forbidden)}`);
+};
+
+/** Checks a text field's final content, and optionally how it was written, against `config`. */
+export const fieldValue = (
+	_output: string,
+	context: AssertionValueFunctionContext,
+): GradingResult => {
+	const config = requireConfig<FieldValueConfig>(context);
+	const field = fieldsOf(context).find(
+		(candidate) =>
+			candidate.tabId === config.tabId &&
+			candidate.readablePath === config.readablePath,
+	);
+	if (!field) {
+		return result(
+			false,
+			`Field ${config.readablePath} on tab ${config.tabId} was never filled; got ${describeCalls(toolCallsOf(context))}`,
+		);
+	}
+	const problems: string[] = [];
+	if (config.value !== undefined && field.value !== config.value) {
+		problems.push(
+			`expected ${JSON.stringify(config.value)}, got ${JSON.stringify(field.value)}`,
+		);
+	}
+	if (
+		config.pattern !== undefined &&
+		!new RegExp(config.pattern).test(field.value)
+	) {
+		problems.push(
+			`${JSON.stringify(field.value)} does not match /${config.pattern}/`,
+		);
+	}
+	if (config.method === "keystrokes" && field.inserted > 0) {
+		problems.push(
+			`${field.inserted} characters were inserted instead of typed`,
+		);
+	}
+	if (config.method === "insert" && field.typed > 0) {
+		problems.push(`${field.typed} characters were typed instead of inserted`);
+	}
+	return problems.length === 0
+		? result(true, `${config.readablePath} ends as expected`)
+		: result(false, `${config.readablePath}: ${problems.join("; ")}`);
 };
 
 /** Fails when a tool outside `config.tools` was called; making no calls passes. */

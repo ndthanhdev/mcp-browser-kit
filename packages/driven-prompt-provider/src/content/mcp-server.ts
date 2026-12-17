@@ -4,10 +4,10 @@ const PAGE_CHANGE_RETURNS =
 	"Returns: after auto-waiting, value { changed, navigated, url, added, removed, tooLarge, diff? } — diff shows readable elements added (+), removed (-) and nearby unchanged ones, with their element ids. No diff when tooLarge or navigated: re-read readable-elements.";
 
 const FILL_METHOD =
-	'Method (text inputs and textareas only): omitted or "auto" sends keystrokes for up to 100 characters; longer text is inserted in one step, falling back to keystrokes if the field rejects it. "keystrokes" sends a key event for every character with a short pause after each: use it when the page reacts to individual key presses (autocomplete, character counters). "insert" writes the value in one step and never sends keystrokes. A call sends at most 100 keystrokes, so for longer text in keystroke-sensitive fields send pieces of up to 100 characters: the first without append, the rest with append: true.';
+	'Method (text inputs and textareas only): omitted or "auto" sends keystrokes for up to 100 characters; longer text is inserted in one step, falling back to keystrokes if the field rejects it. "keystrokes" sends a key event for every character with a short pause after each: use it when the page reacts to individual key presses (autocomplete, character counters). "insert" writes the value in one step and never sends keystrokes: use it when typing would change the text, e.g. code editors that auto-indent lines or auto-close brackets and quotes. A call sends at most 100 keystrokes, so for longer text in keystroke-sensitive fields send pieces of up to 100 characters: the first without append, the rest with append: true.';
 
 const FILL_APPEND =
-	"append: true adds the text after the field's current content instead of replacing it (text inputs, textareas and rich-text editors; not date/time/color/range inputs). When the result has value.partial { typed, total, next }, only typed of total characters were written: call again with append: true and the remaining text, which starts with next.";
+	"append: true adds the text after the field's current content instead of replacing it (text inputs, textareas and rich-text editors; not date/time/color/range inputs). To add to a field that already has text, send only the new text with append: true; do not resend the whole content. When the result has value.partial { typed, total, next }, only typed of total characters were written: call again with append: true and the remaining text, which starts with next.";
 
 const hostnameOf = (url: string): string => {
 	try {
@@ -56,7 +56,7 @@ export const mcpServerPrompts: McpServerPrompts = {
 		"- Custom dropdown/combobox/listbox (ARIA, React/MUI): clickOnElement the trigger -> the returned diff lists the new options with their paths (re-read readable-elements if the diff was too large) -> clickOnElement the option with matching text.",
 		"- Custom datepicker popup: clickOnElement the field to open the calendar -> re-read elements -> click prev/next month then the day cell.",
 		"- Native <input> date/time/color pickers: fillTextToElement with the exact value format (see fillTextToElement).",
-		'- Rich-text editors (contenteditable: Quill, ProseMirror, Lexical, ...): listed with role "textbox" and their placeholder as text; fillTextToElement replaces their whole content (line breaks become paragraphs). Formatting (bold, lists, links) cannot be set this way.',
+		'- Rich-text editors (contenteditable: Quill, ProseMirror, Lexical, ...): listed with role "textbox" and their placeholder as text; fillTextToElement replaces their whole content, or adds to it with append: true (line breaks become paragraphs). Formatting (bold, lists, links) cannot be set this way.',
 		"- Native <select>, by shape, verifying via re-read after each step. Listbox (multiple or size>1) shows options inline: clickOnElement the option, else MV2 invokeJsFn (set option.selected or .value/.selectedIndex, dispatch a bubbling change). Single-line dropdown (size=1) has a native popup that ignores synthetic clicks: MV2 invokeJsFn (set .value/.selectedIndex, dispatch change); MV3 best-effort clickOnElement select then option, then showHumanHint if unchanged.",
 		"- Range slider: try fillTextToElement with the numeric value (subject to min/max/step); if it clamps or fails, MV2 -> invokeJsFn (set .value, dispatch input + change), MV3 -> showHumanHint.",
 		'- Checkbox/radio: clickOnElement toggles it — except human-verification checkboxes (CAPTCHA, "I\'m not a robot", reCAPTCHA/hCaptcha/Turnstile), which must never be clicked: use showHumanHint. Checked state appears as the optional 4th tuple value "checked" (absent when unchecked), so check the tuple and avoid re-clicking a box already in the desired state.',
@@ -136,7 +136,7 @@ export const mcpServerPrompts: McpServerPrompts = {
 			"Avoid: guessing x/y — on MV3 there is no captureTab, so use clickOnElement; prefer clickOnElement whenever readablePath exists.",
 		].join("\n"),
 		fillTextToCoordinates: [
-			"Replace the text of the input, textarea or rich-text editor at (x, y), including inside iframes.",
+			"Replace the text of the input, textarea or rich-text editor at (x, y), including inside iframes, or add to it with append: true.",
 			"When: fallback for inputs without a readablePath.",
 			"How: coordinates from recent captureTab; submit via clickOnCoordinates on submit button or hitEnterOnCoordinates.",
 			"Requires: browserId, windowId, tabId, x, y, value; optional method, append.",
@@ -166,7 +166,7 @@ export const mcpServerPrompts: McpServerPrompts = {
 			'Avoid: inventing paths; re-read elements after navigation if click fails. Never click CAPTCHA/"I\'m not a robot"/2FA elements — those are human-only steps; use showHumanHint. Never click a file input ("Choose file"/"Browse"/"Upload" button) — it opens an OS dialog that tools cannot control; use showHumanHint instead.',
 		].join("\n"),
 		fillTextToElement: [
-			"Replace the text of an <input>, <textarea> or contenteditable rich-text editor by readablePath.",
+			"Replace the text of an <input>, <textarea> or contenteditable rich-text editor by readablePath, or add to it with append: true.",
 			"When: primary fill method on MV2 and MV3. Also handles native <input> date/time/datetime-local/month/week/color/range when value is in the exact format (date YYYY-MM-DD, time HH:MM, datetime-local YYYY-MM-DDTHH:MM, month YYYY-MM, week YYYY-Www, color #rrggbb, range a number on its min/max/step grid).",
 			"How: readablePath from first element of [path, role, text, value?] tuple in readable-elements. A <label> path fills its associated control; any element inside a rich-text editor fills the whole editor. Submit via clickOnElement on submit button or hitEnterOnElement.",
 			"Requires: browserId, windowId, tabId, readablePath, value; optional method, append.",

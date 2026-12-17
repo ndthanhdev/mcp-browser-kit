@@ -1,5 +1,7 @@
-import type { McpToolCall } from "./assertions";
+import type { ReadableElementRecord } from "@mcp-browser-kit/core-extension";
+import type { FieldState, McpToolCall } from "./assertions";
 import {
+	type ElementsFixture,
 	type ElementsFixtureName,
 	elements,
 	extensionContexts,
@@ -17,6 +19,10 @@ export interface FakeMcpBrowserOptions {
 type Input = Record<string, unknown>;
 
 const PAGE_SIZE = 1000;
+/** Characters a fill sends as keystrokes per call, as in the extension. */
+const KEYSTROKES_MAX_CHARS = 100;
+/** Characters of `next` in a partial fill's progress, as in the extension. */
+const NEXT_PREVIEW_CHARS = 20;
 
 /** Page-change text for actions: a visible change, so the model does not read success as a no-op and retry. */
 const ACTION_DONE = [
@@ -38,23 +44,51 @@ const fail = (reason: string): string =>
 		reason,
 	});
 
+const fieldKey = (tabId: string, readablePath: string): string =>
+	`${tabId}/${readablePath}`;
+
+/** Page-change text for a fill, in the server's format: the field's record before and after. */
+const describeFill = (
+	before: ReadableElementRecord,
+	after: ReadableElementRecord,
+): string =>
+	JSON.stringify(before) === JSON.stringify(after)
+		? "Done. No readable elements changed."
+		: [
+				"Done. Page changed (1 added, 1 removed).",
+				"```diff",
+				`- ${JSON.stringify(before)}`,
+				`+ ${JSON.stringify(after)}`,
+				"```",
+			].join("\n");
+
 class ToolError extends Error {}
 
 /**
  * Stands in for the MCP server with a connected browser: records every tool
  * call and answers from fixtures. Reading tools return the same data the
  * prompt shows; action tools succeed with an unchanged page, so the model can
- * keep going after reading and its later calls are graded too.
+ * keep going after reading and its later calls are graded too. Fills by
+ * readablePath follow the extension's rules for text fields and keep the
+ * field's content, which reading tools then report.
  */
 export class FakeMcpBrowser {
 	readonly calls: McpToolCall[] = [];
 	private readonly contextName: McpContextFixture;
 	private readonly elementsName?: ElementsFixtureName;
 	private readonly snapshots = new Map<string, string>();
+	private readonly fieldStates = new Map<string, FieldState>();
 
 	constructor(options: FakeMcpBrowserOptions) {
 		this.contextName = options.context ?? "mv3";
 		this.elementsName = options.elements;
+	}
+
+	/** Fields the model filled, with their content at the end of the test. */
+	get fields(): FieldState[] {
+		return [
+			...this.fieldStates.values(),
+		];
 	}
 
 	call = (name: string, input: Input, required: string[] = []): string => {
@@ -131,6 +165,8 @@ export class FakeMcpBrowser {
 			case "invokeJsFn":
 				this.tab(input);
 				return ok(7);
+			case "fillTextToElement":
+				return this.fill(input);
 			case "showHumanHint":
 				if (input.readablePath) this.element(input);
 				else this.tab(input);
@@ -181,27 +217,104 @@ export class FakeMcpBrowser {
 		return tab;
 	}
 
-	private records(input: Input) {
+	private fixture(input: Input): ElementsFixture | undefined {
 		const tab = this.tab(input);
 		// The test's elements fixture wins for its tab; other tabs show their
 		// natural fixture, so a model that reads a tab itself finds its elements.
 		const chosen = this.elementsName ? elements[this.elementsName] : undefined;
-		const fixture =
-			chosen?.tab.id === tab.id
-				? chosen
-				: Object.values(elements).find(
-						(candidate) => candidate.tab.id === tab.id,
-					);
-		return fixture?.records ?? [];
+		return chosen?.tab.id === tab.id
+			? chosen
+			: Object.values(elements).find(
+					(candidate) => candidate.tab.id === tab.id,
+				);
 	}
 
-	private element(input: Input) {
+	private records(input: Input): ReadableElementRecord[] {
+		const tabId = this.tabId(input);
+		return (this.fixture(input)?.records ?? []).map((record) => {
+			const field = this.fieldStates.get(fieldKey(tabId, record[0]));
+			if (!field) return record;
+			const [path, role, text] = record;
+			return field.value
+				? [
+						path,
+						role,
+						text,
+						field.value,
+					]
+				: [
+						path,
+						role,
+						text,
+					];
+		});
+	}
+
+	private element(input: Input): ReadableElementRecord {
 		const readablePath = String(input.readablePath ?? "");
 		const record = this.records(input).find(([path]) => path === readablePath);
 		if (!record) {
 			throw new ToolError(`Element no longer exists: ${readablePath}`);
 		}
 		return record;
+	}
+
+	/**
+	 * Fills a text field the way the extension does: `auto` types up to 100
+	 * characters and inserts longer text, falling back to typing on fields that
+	 * take only typed characters; a call types at most 100 characters and
+	 * reports progress for the rest.
+	 */
+	private fill(input: Input): string {
+		const before = this.element(input);
+		const tabId = this.tabId(input);
+		const [readablePath] = before;
+		const chars = Array.from(String(input.value ?? ""));
+		const method = input.method ?? "auto";
+		const append = input.append === true;
+		const typingOnly =
+			this.fixture(input)?.typingOnly?.includes(readablePath) ?? false;
+
+		const keystrokesFirst =
+			method === "keystrokes" ||
+			(method !== "insert" && chars.length <= KEYSTROKES_MAX_CHARS);
+		if (method === "insert" && typingOnly) {
+			throw new ToolError(
+				`fillTextToElementByReadablePath(${readablePath}): all 2 strategies failed (exec-command: no verifiable effect; native-setter: no verifiable effect)`,
+			);
+		}
+		const insert = !keystrokesFirst && !typingOnly;
+		const written = insert
+			? chars.length
+			: Math.min(chars.length, KEYSTROKES_MAX_CHARS);
+
+		const key = fieldKey(tabId, readablePath);
+		const current = this.fieldStates.get(key) ?? {
+			tabId,
+			readablePath,
+			value: before[3] ?? "",
+			typed: 0,
+			inserted: 0,
+		};
+		const kept = append
+			? current
+			: {
+					...current,
+					value: "",
+					typed: 0,
+					inserted: 0,
+				};
+		this.fieldStates.set(key, {
+			...kept,
+			value: kept.value + chars.slice(0, written).join(""),
+			typed: kept.typed + (insert ? 0 : written),
+			inserted: kept.inserted + (insert ? written : 0),
+		});
+
+		const change = describeFill(before, this.element(input));
+		if (written === chars.length) return change;
+		const next = chars.slice(written, written + NEXT_PREVIEW_CHARS).join("");
+		return `Typed ${written} of ${chars.length} characters. Call again with append: true and the remaining ${chars.length - written} characters, starting with ${JSON.stringify(next)}.\n${change}`;
 	}
 
 	private text(input: Input): string {
