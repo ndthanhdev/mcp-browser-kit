@@ -1,7 +1,7 @@
 import Emittery from "emittery";
 import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import { MessageChannelRpcClient } from "./client";
-import { MessageChannelRpcServer } from "./server";
+import { isMissingProcedureError, MessageChannelRpcServer } from "./server";
 import type {
 	DeferData,
 	MessageChannelForRpcClient,
@@ -135,6 +135,30 @@ describe("MessageChannelRpcClient", () => {
 		await expect(call(client, "missing")).rejects.toBe(
 			"Procedure missing not found",
 		);
+	});
+
+	describe("isMissingProcedureError", () => {
+		it("recognizes the rejection for a procedure the server lacks", async () => {
+			const { client } = connectedPair();
+			const reason = await call(client, "missing").catch((error) => error);
+			expect(isMissingProcedureError(reason, "missing")).toBe(true);
+			expect(
+				isMissingProcedureError(new Error(String(reason)), "missing"),
+			).toBe(true);
+		});
+
+		it("does not match a different procedure", async () => {
+			const { client } = connectedPair();
+			const reason = await call(client, "missing").catch((error) => error);
+			expect(isMissingProcedureError(reason, "other")).toBe(false);
+		});
+
+		it("does not match an error thrown by an existing procedure", async () => {
+			const { client } = connectedPair();
+			const reason = await call(client, "boom").catch((error) => error);
+			expect(isMissingProcedureError(reason, "boom")).toBe(false);
+			expect(isMissingProcedureError(undefined, "boom")).toBe(false);
+		});
 	});
 
 	describe("unhandled rejections", () => {

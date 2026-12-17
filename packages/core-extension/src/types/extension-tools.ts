@@ -13,6 +13,30 @@ import type { TabContext } from "./tab-context";
 /** Direction the viewport is scrolled by the `scrollPage` tool. */
 export type ScrollDirection = "up" | "down" | "left" | "right";
 
+/**
+ * How the fill tools write into text inputs and textareas: `keystrokes` sends a
+ * key event per character, `insert` writes the whole value in one step, and
+ * `auto` (the default) picks by value length.
+ */
+export type FillMethod = "auto" | "keystrokes" | "insert";
+
+export interface FillTextOptions {
+	method?: FillMethod;
+	/** Add the text after the field's current content instead of replacing it. */
+	append?: boolean;
+}
+
+/**
+ * How much of a fill's text was written when it stopped early (the per-call
+ * keystroke cap or the keystroke time limit). Counts are Unicode code points.
+ */
+export interface FillProgress {
+	typed: number;
+	total: number;
+	/** Up to the first 20 characters not yet written, to resume from. */
+	next: string;
+}
+
 export interface TabSpecificTool {
 	captureTab(tabId: string): Promise<Screenshot>;
 	savePage(tabId: string, format: PageSaveFormat): Promise<PageSaveResult>;
@@ -35,11 +59,34 @@ export interface TabSpecificTool {
 		x: number,
 		y: number,
 		value: string,
+		options?: FillTextOptions,
 	): Promise<PageChange>;
 	fillTextToElement(
 		tabId: string,
 		readablePath: string,
 		value: string,
+		options?: FillTextOptions,
+	): Promise<PageChange>;
+	/**
+	 * Separate from `fillTextToCoordinates` so an extension that predates append
+	 * rejects the call instead of replacing the field.
+	 */
+	appendTextToCoordinates(
+		tabId: string,
+		x: number,
+		y: number,
+		value: string,
+		options?: FillTextOptions,
+	): Promise<PageChange>;
+	/**
+	 * Separate from `fillTextToElement` so an extension that predates append
+	 * rejects the call instead of replacing the field.
+	 */
+	appendTextToElement(
+		tabId: string,
+		readablePath: string,
+		value: string,
+		options?: FillTextOptions,
 	): Promise<PageChange>;
 	loadTabContext(tabId: string): Promise<TabContext>;
 	getReadableElements: (tabId: string) => Promise<ReadableElementRecord[]>;

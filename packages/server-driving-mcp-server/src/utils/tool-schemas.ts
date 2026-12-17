@@ -12,6 +12,24 @@ const tabIdSchema = z
 	.string()
 	.describe("tabId from bk:///context browsers[].tabs[].id");
 
+const fillMethodSchema = z
+	.enum([
+		"auto",
+		"keystrokes",
+		"insert",
+	])
+	.optional()
+	.describe(
+		'How to write into text inputs and textareas: "auto" (default) sends keystrokes for up to 100 characters and inserts longer text in one step, falling back to keystrokes; "keystrokes" sends a key event per character, at most 100 per call; "insert" always writes the value in one step; use "insert" when typing would change the text (auto-indenting or bracket-closing editors)',
+	);
+
+const fillAppendSchema = z
+	.boolean()
+	.optional()
+	.describe(
+		"Add the text after the field's current content instead of replacing it: send only the new text when adding to existing content, or the rest of a partial fill",
+	);
+
 /** Identifies a tab: browserId + windowId + tabId, all read from context. */
 export const tabRefSchema = {
 	browserId: browserIdSchema,
@@ -48,6 +66,8 @@ export const coordinateSchema = {
 export const coordinateTextInputSchema = {
 	...coordinateSchema,
 	value: z.string().describe("Text to enter into the input field"),
+	method: fillMethodSchema,
+	append: fillAppendSchema,
 };
 
 export const readableElementSchema = {
@@ -62,6 +82,8 @@ export const readableElementSchema = {
 export const readableElementTextInputSchema = {
 	...readableElementSchema,
 	value: z.string().describe("Text to enter into the input field"),
+	method: fillMethodSchema,
+	append: fillAppendSchema,
 };
 
 /** Identifies a single element for an HTML read: browserId + tabId + readablePath. */
@@ -161,7 +183,7 @@ export const showHumanHintInputSchema = {
 		.string()
 		.optional()
 		.describe(
-			"Stable element id from readable-elements (e.g. f1:e1a); provide this OR x+y, not both",
+			"Required target (unless x and y are provided): stable element id from readable-elements (e.g. f1:e1a); provide readablePath OR x+y, not both",
 		),
 	x: z
 		.number()
@@ -288,6 +310,18 @@ export const pageChangeOutputSchema = createOverOutputSchema({
 		.optional()
 		.describe(
 			"The browser extension is outdated and cannot report what changed; re-read readable-elements to see the result",
+		),
+	partial: z
+		.object({
+			typed: z.number().describe("Characters written by this call"),
+			total: z.number().describe("Characters in the value"),
+			next: z
+				.string()
+				.describe("Up to the first 20 characters not yet written"),
+		})
+		.optional()
+		.describe(
+			"Present when a fill wrote only part of its text; send the rest with append: true, starting with next",
 		),
 });
 

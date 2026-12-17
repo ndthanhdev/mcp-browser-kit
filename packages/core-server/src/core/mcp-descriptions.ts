@@ -4,6 +4,12 @@ import type { McpDescriptionsInputPort } from "../input-ports";
 const PAGE_CHANGE_RETURNS =
 	"Returns: after auto-waiting, value { changed, navigated, url, added, removed, tooLarge, diff? } — diff shows readable elements added (+), removed (-) and nearby unchanged ones, with their element ids. No diff when tooLarge or navigated: re-read readable-elements.";
 
+const FILL_METHOD =
+	'Method (text inputs and textareas only): omitted or "auto" sends keystrokes for up to 100 characters; longer text is inserted in one step, falling back to keystrokes if the field rejects it. "keystrokes" sends a key event for every character with a short pause after each: use it when the page reacts to individual key presses (autocomplete, character counters). "insert" writes the value in one step and never sends keystrokes: use it when typing would change the text, e.g. code editors that auto-indent lines or auto-close brackets and quotes. A call sends at most 100 keystrokes, so for longer text in keystroke-sensitive fields send pieces of up to 100 characters: the first without append, the rest with append: true.';
+
+const FILL_APPEND =
+	"append: true adds the text after the field's current content instead of replacing it (text inputs, textareas and rich-text editors; not date/time/color/range inputs). To add to a field that already has text, send only the new text with append: true; do not resend the whole content. When the result has value.partial { typed, total, next }, only typed of total characters were written: call again with append: true and the remaining text, which starts with next.";
+
 @injectable()
 export class McpDescriptionsUseCases implements McpDescriptionsInputPort {
 	serverInstructions = (): string => {
@@ -32,7 +38,7 @@ export class McpDescriptionsUseCases implements McpDescriptionsInputPort {
 			"Tool selection by manifestVersion:",
 			"- MV2: all tools; prefer element tools; invokeJsFn only as last resort",
 			"- MV3: clickOnElement, fillTextToElement, hitEnterOnElement, scrollPage, scrollElement, openTab, closeTab, getSelection, showHumanHint",
-			"- MV3 blocked: captureTab, invokeJsFn. Coordinate tools run on MV3, but without captureTab there is no reliable source for x/y — use element tools",
+			"- MV3 blocked: captureTab, invokeJsFn — never call them on manifestVersion 3; if the user asks for a screenshot or page JS on MV3, tell them it requires MV2. Coordinate tools run on MV3, but without captureTab there is no reliable source for x/y — use element tools",
 			"",
 			"Error recovery:",
 			"- Tab not found -> re-read bk:///context or call getContext",
@@ -45,7 +51,7 @@ export class McpDescriptionsUseCases implements McpDescriptionsInputPort {
 			"- Custom dropdown/combobox/listbox (ARIA, React/MUI): clickOnElement the trigger -> the returned diff lists the new options with their paths (re-read readable-elements if the diff was too large) -> clickOnElement the option with matching text.",
 			"- Custom datepicker popup: clickOnElement the field to open the calendar -> re-read elements -> click prev/next month then the day cell.",
 			"- Native <input> date/time/color pickers: fillTextToElement with the exact value format (see fillTextToElement).",
-			'- Rich-text editors (contenteditable: Quill, ProseMirror, Lexical, ...): listed with role "textbox" and their placeholder as text; fillTextToElement replaces their whole content (line breaks become paragraphs). Formatting (bold, lists, links) cannot be set this way.',
+			'- Rich-text editors (contenteditable: Quill, ProseMirror, Lexical, ...): listed with role "textbox" and their placeholder as text; fillTextToElement replaces their whole content, or adds to it with append: true (line breaks become paragraphs). Formatting (bold, lists, links) cannot be set this way.',
 			"- Native <select>, by shape, verifying via re-read after each step. Listbox (multiple or size>1) shows options inline: clickOnElement the option, else MV2 invokeJsFn (set option.selected or .value/.selectedIndex, dispatch a bubbling change). Single-line dropdown (size=1) has a native popup that ignores synthetic clicks: MV2 invokeJsFn (set .value/.selectedIndex, dispatch change); MV3 best-effort clickOnElement select then option, then showHumanHint if unchanged.",
 			"- Range slider: try fillTextToElement with the numeric value (subject to min/max/step); if it clamps or fails, MV2 -> invokeJsFn (set .value, dispatch input + change), MV3 -> showHumanHint.",
 			'- Checkbox/radio: clickOnElement toggles it — except human-verification checkboxes (CAPTCHA, "I\'m not a robot", reCAPTCHA/hCaptcha/Turnstile), which must never be clicked: use showHumanHint. Checked state appears as the optional 4th tuple value "checked" (absent when unchecked), so check the tuple and avoid re-clicking a box already in the desired state.',
@@ -68,7 +74,7 @@ export class McpDescriptionsUseCases implements McpDescriptionsInputPort {
 
 	captureTabInstruction = (): string => {
 		return [
-			"Screenshot a tab.",
+			"Screenshot a tab (MV2 only — blocked on manifestVersion 3; never call on MV3, tell the user screenshots require MV2).",
 			"When: MV2 tabs only; you need pixel coordinates for coordinate tools.",
 			"How: browserId, windowId, tabId from bk:///context; use returned dimensions to compute x/y.",
 			"Requires: browserId, windowId, tabId.",
@@ -104,10 +110,12 @@ export class McpDescriptionsUseCases implements McpDescriptionsInputPort {
 
 	fillTextToViewableElementInstruction = (): string => {
 		return [
-			"Replace the text of the input, textarea or rich-text editor at (x, y), including inside iframes.",
+			"Replace the text of the input, textarea or rich-text editor at (x, y), including inside iframes, or add to it with append: true.",
 			"When: fallback for inputs without a readablePath.",
 			"How: coordinates from recent captureTab; submit via clickOnCoordinates on submit button or hitEnterOnCoordinates.",
-			"Requires: browserId, windowId, tabId, x, y, value.",
+			"Requires: browserId, windowId, tabId, x, y, value; optional method, append.",
+			FILL_METHOD,
+			FILL_APPEND,
 			PAGE_CHANGE_RETURNS,
 			"On ok=false: re-capture the tab and recompute x/y.",
 			"Avoid: guessing x/y — on MV3 there is no captureTab, so use fillTextToElement; prefer fillTextToElement whenever readablePath is available.",
@@ -141,10 +149,12 @@ export class McpDescriptionsUseCases implements McpDescriptionsInputPort {
 
 	fillTextToReadableElementInstruction = (): string => {
 		return [
-			"Replace the text of an <input>, <textarea> or contenteditable rich-text editor by readablePath.",
+			"Replace the text of an <input>, <textarea> or contenteditable rich-text editor by readablePath, or add to it with append: true.",
 			"When: primary fill method on MV2 and MV3. Also handles native <input> date/time/datetime-local/month/week/color/range when value is in the exact format (date YYYY-MM-DD, time HH:MM, datetime-local YYYY-MM-DDTHH:MM, month YYYY-MM, week YYYY-Www, color #rrggbb, range a number on its min/max/step grid).",
 			"How: readablePath from first element of [path, role, text, value?] tuple in readable-elements. A <label> path fills its associated control; any element inside a rich-text editor fills the whole editor. Submit via clickOnElement on submit button or hitEnterOnElement.",
-			"Requires: browserId, windowId, tabId, readablePath, value.",
+			"Requires: browserId, windowId, tabId, readablePath, value; optional method, append.",
+			FILL_METHOD,
+			FILL_APPEND,
 			PAGE_CHANGE_RETURNS,
 			"Note: fields that reformat input (masks, auto-casing, maxlength) succeed with the reformatted value; re-read the tuple's value to confirm what was stored.",
 			"On ok=false: the reason says why (not visible, disabled, covered by <el>, detached, malformed value for the input type, element not fillable); fix the value or re-read readable-elements and pick a fresh id.",
@@ -237,7 +247,7 @@ export class McpDescriptionsUseCases implements McpDescriptionsInputPort {
 			"Highlight an element and instruct the human to act when automation fails or the step is human-only.",
 			'When: CAPTCHA, 2FA, irreversible confirmations, repeated tool failures, file inputs ("Choose file"/"Browse"/"Upload" — on MV2 and MV3, call this first instead of clicking), or MV3 inputs that tools cannot set (native <select>, range slider).',
 			"How: provide exactly one target — readablePath (preferred) OR x and y, not both; fill action requires value.",
-			"Requires: browserId, windowId, tabId, action (click | fill | hit-enter), message.",
+			"Requires: browserId, windowId, tabId, action (click | fill | hit-enter), message, and a target (readablePath preferred, or x and y).",
 			"Returns: humanMessage (relay verbatim to the user) and expiresInSeconds.",
 			"Avoid: both readablePath and coordinates.",
 		].join("\n");

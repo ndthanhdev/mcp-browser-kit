@@ -1,5 +1,7 @@
 import type {
 	ExtensionToolName,
+	FillMethod,
+	FillTextOptions,
 	PageChange,
 	ReadableElementRecord,
 	ScrollDirection,
@@ -72,6 +74,7 @@ export type ServerToolCallsInputPort = {
 		x: number,
 		y: number,
 		value: string,
+		options?: FillTextOptions,
 	) => Promise<PageChange>;
 	fillTextToElement: (
 		browserId: string,
@@ -79,6 +82,7 @@ export type ServerToolCallsInputPort = {
 		tabId: string,
 		readablePath: string,
 		value: string,
+		options?: FillTextOptions,
 	) => Promise<PageChange>;
 	getContext: () => Promise<Context>;
 	getReadableTextByChannelAndTab: (
@@ -173,10 +177,14 @@ export type ServerToolArgsMap = {
 		x: number;
 		y: number;
 		value: string;
+		method?: FillMethod;
+		append?: boolean;
 	};
 	fillTextToElement: TabRef & {
 		readablePath: string;
 		value: string;
+		method?: FillMethod;
+		append?: boolean;
 	};
 	getContext: Record<string, never>;
 	getReadableTextByChannelAndTab: {

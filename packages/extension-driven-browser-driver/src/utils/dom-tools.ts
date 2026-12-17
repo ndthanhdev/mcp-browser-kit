@@ -1,5 +1,6 @@
 import type { ScrollDirection } from "@mcp-browser-kit/core-extension/types";
 import delay from "delay";
+import { config } from "../config";
 import { playClickAnimationOnElement } from "./animation-tools";
 import {
 	editingHostOf,
@@ -211,53 +212,88 @@ export const clickOnElementByReadablePath = async (element: HTMLElement) => {
 
 const humanDelay = () => delay(50 + Math.random() * 150);
 
-const typingDelay = () => delay(30 + Math.random() * 70);
+const typingPauseMs = () => 30 + Math.random() * 70;
 
-export const typeTextHumanLike = async (
+const setNativeValue = (
 	element: HTMLInputElement | HTMLTextAreaElement,
 	value: string,
-) => {
-	element.focus();
+): void => {
 	const prototype =
 		element instanceof HTMLTextAreaElement
 			? HTMLTextAreaElement.prototype
 			: HTMLInputElement.prototype;
 	const nativeSetter = Object.getOwnPropertyDescriptor(prototype, "value")?.set;
+	if (nativeSetter) {
+		nativeSetter.call(element, value);
+	} else {
+		element.value = value;
+	}
+};
 
-	for (let i = 0; i < value.length; i++) {
-		const char = value[i];
-		const newValue = value.slice(0, i + 1);
+/**
+ * Sends keystrokes for up to `config.keystrokesMaxChars` of `chars` (Unicode
+ * code points) after `base`, one at a time: keydown, keypress, a value update,
+ * input and keyup, then a 30–100 ms pause. Stops early once `deadline` (epoch
+ * ms) passes, so keystrokes never outlive the tool call. Returns how many
+ * characters were typed; throws if none were, so the attempt counts as failed.
+ */
+export const typeKeystrokes = async (
+	element: HTMLInputElement | HTMLTextAreaElement,
+	chars: readonly string[],
+	{
+		base,
+		deadline,
+	}: {
+		base: string;
+		deadline: number;
+	},
+): Promise<number> => {
+	element.focus();
+	const limit = Math.min(chars.length, config.keystrokesMaxChars);
+
+	let typed = 0;
+	let text = base;
+	while (typed < limit && Date.now() <= deadline) {
+		const char = chars[typed];
+		const code = char.codePointAt(0) ?? 0;
 		const keyInit: KeyboardEventInit = {
 			key: char,
-			keyCode: char.charCodeAt(0),
-			charCode: char.charCodeAt(0),
-			which: char.charCodeAt(0),
+			keyCode: code,
+			charCode: code,
+			which: code,
 			bubbles: true,
 			cancelable: true,
 		};
 
 		element.dispatchEvent(new KeyboardEvent("keydown", keyInit));
 		element.dispatchEvent(new KeyboardEvent("keypress", keyInit));
-
-		if (nativeSetter) {
-			nativeSetter.call(element, newValue);
-		} else {
-			element.value = newValue;
-		}
+		text += char;
+		setNativeValue(element, text);
 		element.dispatchEvent(
 			new Event("input", {
 				bubbles: true,
 			}),
 		);
 		element.dispatchEvent(new KeyboardEvent("keyup", keyInit));
+		typed++;
 
-		await typingDelay();
+		if (typed < limit) {
+			await delay(
+				Math.min(typingPauseMs(), Math.max(0, deadline - Date.now())),
+			);
+		}
+	}
+	if (typed === 0) {
+		throw new Error(
+			"No characters typed before the keystroke time limit ran out",
+		);
 	}
 	element.dispatchEvent(
 		new Event("change", {
 			bubbles: true,
 		}),
 	);
+	return typed;
 };
 
 export const dispatchEnter = async (element: HTMLElement) => {
@@ -392,10 +428,20 @@ export const resolveFillTarget = (element: Element): FillTarget => {
 /**
  * Returns the value to write for `target`, normalized the way the browser
  * stores it. Throws when the browser would reject or alter the value, e.g. a
- * date not in YYYY-MM-DD or a range value off its min/max/step grid.
+ * date not in YYYY-MM-DD or a range value off its min/max/step grid, and when
+ * appending to an input that holds a single value (date, color, range, …).
  */
-export const prepareFillValue = (target: FillTarget, value: string): string => {
+export const prepareFillValue = (
+	target: FillTarget,
+	value: string,
+	append = false,
+): string => {
 	if (target.kind === "rich") return value;
+	if (append && target.kind === "value") {
+		throw new Error(
+			`Append is not supported for input[type=${target.element.type}]`,
+		);
+	}
 
 	const input = target.element;
 	if (input instanceof HTMLInputElement && input.type === "number") {
@@ -456,45 +502,73 @@ export const verifyFillEffect = (
 };
 
 /**
- * Fill strategy: clears the field and uses execCommand('insertText') so that
- * framework-level input handlers (e.g. React synthetic events) fire.
+ * Fill strategy: uses execCommand('insertText') so that framework-level input
+ * handlers (e.g. React synthetic events) fire. Replaces the field's content,
+ * or with `append` inserts after it; input types without a text selection
+ * (email, number) throw when appending, leaving it to the next strategy.
  */
 export const fillTextExecCommand = async (
 	element: HTMLInputElement | HTMLTextAreaElement,
 	value: string,
+	append = false,
 ): Promise<void> => {
 	element.focus();
-	element.select();
+	if (append) {
+		const end = element.value.length;
+		element.setSelectionRange(end, end);
+	} else {
+		element.select();
+	}
 	document.execCommand("insertText", false, value);
 };
 
-const selectEditorContents = (host: HTMLElement): Selection => {
+/**
+ * Selects the editor's contents for replacing, or with `append` puts the caret
+ * at the end of its last text so inserted text continues the last paragraph.
+ */
+const selectEditorContents = (host: HTMLElement, append = false): Selection => {
 	host.focus();
 	const selection = globalThis.getSelection();
 	if (!selection) {
 		throw new Error("No selection available in this document");
 	}
 	const range = document.createRange();
-	range.selectNodeContents(host);
+	if (append) {
+		const walker = document.createTreeWalker(host, NodeFilter.SHOW_TEXT);
+		let lastText: Node | null = null;
+		while (walker.nextNode()) {
+			lastText = walker.currentNode;
+		}
+		if (lastText) {
+			range.setStart(lastText, lastText.textContent?.length ?? 0);
+			range.collapse(true);
+		} else {
+			range.selectNodeContents(host.lastElementChild ?? host);
+			range.collapse(false);
+		}
+	} else {
+		range.selectNodeContents(host);
+	}
 	selection.removeAllRanges();
 	selection.addRange(range);
 	return selection;
 };
 
 /**
- * Rich-text fill strategy: selects the editor's contents and replaces them via
- * execCommand, which runs the browser's own editing pipeline so editors that
- * observe DOM mutations (Quill, ProseMirror) sync their models. Each line break
- * becomes a paragraph, because "\n" inside insertText is handled
- * inconsistently across editors.
+ * Rich-text fill strategy: selects the editor's contents (or, with `append`,
+ * its end) and inserts via execCommand, which runs the browser's own editing
+ * pipeline so editors that observe DOM mutations (Quill, ProseMirror) sync
+ * their models. Each line break becomes a paragraph, because "\n" inside
+ * insertText is handled inconsistently across editors.
  */
 export const fillRichTextExecCommand = (
 	host: HTMLElement,
 	value: string,
+	append = false,
 ): void => {
-	selectEditorContents(host);
+	selectEditorContents(host, append);
 	if (value === "") {
-		document.execCommand("delete");
+		if (!append) document.execCommand("delete");
 		return;
 	}
 	value.split(/\r?\n/).forEach((line, index) => {
@@ -506,13 +580,15 @@ export const fillRichTextExecCommand = (
 /**
  * Rich-text fill strategy for when execCommand is unavailable: offers the text
  * as a cancelable `beforeinput` so editors that own their model can apply it,
- * and otherwise replaces the selected contents directly and reports an `input`.
+ * and otherwise replaces the selected contents (or inserts at the end, with
+ * `append`) directly and reports an `input`.
  */
 export const fillRichTextInputEvents = (
 	host: HTMLElement,
 	value: string,
+	append = false,
 ): void => {
-	const selection = selectEditorContents(host);
+	const selection = selectEditorContents(host, append);
 	const eventInit: InputEventInit = {
 		inputType: "insertText",
 		data: value,
@@ -550,18 +626,7 @@ export const fillTextNativeSetter = (
 	value: string,
 ): void => {
 	el.focus();
-
-	const prototype =
-		el instanceof HTMLTextAreaElement
-			? HTMLTextAreaElement.prototype
-			: HTMLInputElement.prototype;
-	const nativeSetter = Object.getOwnPropertyDescriptor(prototype, "value")?.set;
-
-	if (nativeSetter) {
-		nativeSetter.call(el, value);
-	} else {
-		el.value = value;
-	}
+	setNativeValue(el, value);
 	el.dispatchEvent(
 		new Event("input", {
 			bubbles: true,

@@ -31,6 +31,10 @@ tasks:
     outputs:
     - '@group(react-router-target)'
   react-router-react-router-build:
+    # `react-router build` wipes and regenerates .react-router/types, which
+    # react-router-typecheck reads; running both at once fails the typecheck.
+    deps:
+    - ~:react-router-typecheck
     command: yarn build
     inputs:
     - '@group(react-router-config)'

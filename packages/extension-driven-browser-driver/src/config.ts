@@ -18,4 +18,18 @@ export const config = {
 	 * instead of hanging the tool call.
 	 */
 	tabCallTimeoutMs: 30_000,
+	/**
+	 * Most keystrokes a single fill call sends; the rest is reported as
+	 * progress for the agent to send with `append`. Also the `auto` threshold:
+	 * values up to this long get keystrokes, longer ones are inserted in one
+	 * step first. At the 100 ms maximum pause this is 10 s of keystrokes.
+	 */
+	keystrokesMaxChars: 100,
+	/**
+	 * Safety limit on keystrokes within one call, for pages that handle each
+	 * key slowly: keystrokes stop here and report how far they got. Leaves room
+	 * inside `tabCallTimeoutMs` for the actionability wait, click animation,
+	 * verification and settling, so keystrokes never outlive the call.
+	 */
+	keystrokesBudgetMs: 15_000,
 };

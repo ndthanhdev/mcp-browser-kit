@@ -70,6 +70,12 @@ const testScreens = [
 		description:
 			"Test auto-waiting and page-change diffs returned by write tools",
 	},
+	{
+		path: "/typing-test",
+		title: "Typing Test",
+		description:
+			"Test fill methods on a field that only accepts typed characters",
+	},
 ];
 
 export function HomeScreen() {

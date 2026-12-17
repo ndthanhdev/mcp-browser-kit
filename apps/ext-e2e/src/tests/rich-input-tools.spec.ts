@@ -85,6 +85,30 @@ test.describe("Rich Input Tools", () => {
 			expect(editor?.[3]).toBe("Hello from MCP");
 		});
 
+		test("ignores the keystrokes method and fills the editor the same way", async ({
+			testAppPage,
+			mcpClientPage,
+		}) => {
+			const { tab, findPath, readElements } = await openRichInputTest(
+				testAppPage,
+				mcpClientPage,
+			);
+			const editorPath = await findPath("textbox", "Compose a message...");
+
+			const result = await mcpClientPage.callTool("fillTextToElement", {
+				...tab,
+				readablePath: editorPath,
+				value: "Hello from MCP",
+				method: "keystrokes",
+			});
+
+			expect(result.structuredContent?.ok).toBe(true);
+			const locators = testAppPage.getRichInputTestLocators();
+			await expect(locators.quillText).toHaveText("Hello from MCP");
+			const editor = (await readElements()).find((el) => el[0] === editorPath);
+			expect(editor?.[3]).toBe("Hello from MCP");
+		});
+
 		test("replaces existing content and keeps line breaks", async ({
 			testAppPage,
 			mcpClientPage,
@@ -109,6 +133,37 @@ test.describe("Rich Input Tools", () => {
 			expect(result.structuredContent?.ok).toBe(true);
 			const locators = testAppPage.getRichInputTestLocators();
 			await expect(locators.quillText).toHaveText("Line one\nLine two");
+		});
+
+		test("appends a new paragraph after the existing text", async ({
+			testAppPage,
+			mcpClientPage,
+		}) => {
+			const { tab, findPath } = await openRichInputTest(
+				testAppPage,
+				mcpClientPage,
+			);
+			const editorPath = await findPath("textbox", "Compose a message...");
+
+			await mcpClientPage.callTool("fillTextToElement", {
+				...tab,
+				readablePath: editorPath,
+				value: "First line",
+			});
+			const result = await mcpClientPage.callTool("fillTextToElement", {
+				...tab,
+				readablePath: editorPath,
+				value: "\nSecond line",
+				append: true,
+			});
+
+			expect(result.structuredContent?.ok).toBe(true);
+			const locators = testAppPage.getRichInputTestLocators();
+			await expect(locators.quillText).toHaveText("First line\nSecond line");
+			await expect(locators.quillEditor.locator("p")).toHaveText([
+				"First line",
+				"Second line",
+			]);
 		});
 
 		test("fills text at coordinates inside the editor", async ({
@@ -183,6 +238,58 @@ test.describe("Rich Input Tools", () => {
 				await expect(locators[testId]).toHaveValue(expected);
 			});
 		}
+
+		test("ignores the keystrokes method on a date input", async ({
+			testAppPage,
+			mcpClientPage,
+		}) => {
+			const { tab, findPath } = await openRichInputTest(
+				testAppPage,
+				mcpClientPage,
+			);
+			const path = await findPath("input", "Appointment date");
+
+			const result = await mcpClientPage.callTool("fillTextToElement", {
+				...tab,
+				readablePath: path,
+				value: "2026-12-15",
+				method: "keystrokes",
+			});
+
+			expect(result.structuredContent?.ok).toBe(true);
+			const locators = testAppPage.getRichInputTestLocators();
+			await expect(locators.dateInput).toHaveValue("2026-12-15");
+		});
+
+		test("rejects appending to a date input", async ({
+			testAppPage,
+			mcpClientPage,
+		}) => {
+			const { tab, findPath } = await openRichInputTest(
+				testAppPage,
+				mcpClientPage,
+			);
+			const path = await findPath("input", "Appointment date");
+
+			await mcpClientPage.callTool("fillTextToElement", {
+				...tab,
+				readablePath: path,
+				value: "2026-12-15",
+			});
+			const result = await mcpClientPage.callTool("fillTextToElement", {
+				...tab,
+				readablePath: path,
+				value: "2026-12-16",
+				append: true,
+			});
+
+			expect(result.structuredContent?.ok).toBe(false);
+			expect(result.structuredContent?.reason).toContain(
+				"Append is not supported for input[type=date]",
+			);
+			const locators = testAppPage.getRichInputTestLocators();
+			await expect(locators.dateInput).toHaveValue("2026-12-15");
+		});
 
 		test("rejects a malformed date with a clear reason", async ({
 			testAppPage,

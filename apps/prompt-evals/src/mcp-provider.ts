@@ -28,6 +28,7 @@ interface McpProviderConfig {
 }
 
 interface CallContext {
+	/** Test vars; `maxSteps` overrides the configured step budget for one test. */
 	vars: Record<string, unknown>;
 }
 
@@ -165,13 +166,15 @@ export default class McpClientProvider {
 		});
 		const metadata = () => ({
 			toolCalls: browser.calls,
+			fields: browser.fields,
 		});
+		const maxSteps = Number(context.vars.maxSteps ?? this.config.maxSteps ?? 6);
 		try {
 			const result = await generateText({
 				model: provider.chatModel(model),
 				...toMessages(prompt),
 				tools,
-				stopWhen: stepCountIs(this.config.maxSteps ?? 6),
+				stopWhen: stepCountIs(maxSteps),
 				maxOutputTokens: this.config.maxOutputTokens,
 				abortSignal: options?.abortSignal,
 			});

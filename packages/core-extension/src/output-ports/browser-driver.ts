@@ -8,6 +8,8 @@ import type {
 	ExtensionInfo,
 	ExtensionTabInfo,
 	ExtensionWindowInfo,
+	FillProgress,
+	FillTextOptions,
 	LoadTabContextOptions,
 	PageSaveFormat,
 	PageSaveResult,
@@ -60,22 +62,26 @@ export interface BrowserDriverOutputPort {
 		amount?: number,
 	): Promise<void>;
 	clickOnCoordinates(tabId: string, x: number, y: number): Promise<void>;
+	/** Resolves with progress when only part of `value` was written. */
 	fillTextToCoordinates(
 		tabId: string,
 		x: number,
 		y: number,
 		value: string,
-	): Promise<void>;
+		options?: FillTextOptions,
+	): Promise<FillProgress | undefined>;
 	hitEnterOnCoordinates(tabId: string, x: number, y: number): Promise<void>;
 	clickOnElementByReadablePath(
 		tabId: string,
 		readableTreePath: string,
 	): Promise<void>;
+	/** Resolves with progress when only part of `value` was written. */
 	fillTextToElementByReadablePath(
 		tabId: string,
 		readableTreePath: string,
 		value: string,
-	): Promise<void>;
+		options?: FillTextOptions,
+	): Promise<FillProgress | undefined>;
 	hitEnterOnElementByReadablePath(
 		tabId: string,
 		readableTreePath: string,

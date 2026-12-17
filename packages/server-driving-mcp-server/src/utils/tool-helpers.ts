@@ -67,13 +67,14 @@ interface PageChangeSummary {
 	tooLarge: boolean;
 	diff?: string;
 	detailsUnavailable?: boolean;
+	partial?: {
+		typed: number;
+		total: number;
+		next: string;
+	};
 }
 
-/**
- * Renders a page change as the text an agent reads: a one-line summary, then
- * the diff in a fenced block, or a pointer to the full snapshot when omitted.
- */
-export const formatPageChange = (change: PageChangeSummary): string => {
+const describeChange = (change: PageChangeSummary): string => {
 	if (change.detailsUnavailable) {
 		return "Done. The browser extension is outdated and cannot report what changed — re-read readable-elements to see the result, and update the extension.";
 	}
@@ -89,4 +90,16 @@ export const formatPageChange = (change: PageChangeSummary): string => {
 		return `Done. Page changed (${counts}); diff too large to show — read readable-elements for the full snapshot.`;
 	}
 	return `Done. Page changed (${counts}).\n\`\`\`diff\n${change.diff}\n\`\`\``;
+};
+
+/**
+ * Renders a page change as the text an agent reads: what is left to send when
+ * a fill wrote only part of its text, a one-line summary, then the diff in a
+ * fenced block, or a pointer to the full snapshot when omitted.
+ */
+export const formatPageChange = (change: PageChangeSummary): string => {
+	const summary = describeChange(change);
+	if (!change.partial) return summary;
+	const { typed, total, next } = change.partial;
+	return `Typed ${typed} of ${total} characters. Call again with append: true and the remaining ${total - typed} characters, starting with ${JSON.stringify(next)}.\n${summary}`;
 };

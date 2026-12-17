@@ -1,3 +1,5 @@
+import type { FillProgress } from "./extension-tools";
+
 /**
  * Outcome of a page-modifying tool call, measured after the page settled.
  * `diff` covers readable elements (see `diffReadableElements`) and is omitted
@@ -24,6 +26,11 @@ export interface PageChange {
 	 * results: the action ran, but what it changed is unknown.
 	 */
 	detailsUnavailable?: boolean;
+	/**
+	 * Present when a fill wrote only part of its text; the rest should be sent
+	 * with `append: true`, starting with `partial.next`.
+	 */
+	partial?: FillProgress;
 }
 
 export interface LoadTabContextOptions {
