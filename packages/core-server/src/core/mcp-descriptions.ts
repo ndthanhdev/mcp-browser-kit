@@ -38,7 +38,7 @@ export class McpDescriptionsUseCases implements McpDescriptionsInputPort {
 			"Tool selection by manifestVersion:",
 			"- MV2: all tools; prefer element tools; invokeJsFn only as last resort",
 			"- MV3: clickOnElement, fillTextToElement, hitEnterOnElement, scrollPage, scrollElement, openTab, closeTab, getSelection, showHumanHint",
-			"- MV3 blocked: captureTab, invokeJsFn. Coordinate tools run on MV3, but without captureTab there is no reliable source for x/y — use element tools",
+			"- MV3 blocked: captureTab, invokeJsFn — never call them on manifestVersion 3; if the user asks for a screenshot or page JS on MV3, tell them it requires MV2. Coordinate tools run on MV3, but without captureTab there is no reliable source for x/y — use element tools",
 			"",
 			"Error recovery:",
 			"- Tab not found -> re-read bk:///context or call getContext",
@@ -74,7 +74,7 @@ export class McpDescriptionsUseCases implements McpDescriptionsInputPort {
 
 	captureTabInstruction = (): string => {
 		return [
-			"Screenshot a tab.",
+			"Screenshot a tab (MV2 only — blocked on manifestVersion 3; never call on MV3, tell the user screenshots require MV2).",
 			"When: MV2 tabs only; you need pixel coordinates for coordinate tools.",
 			"How: browserId, windowId, tabId from bk:///context; use returned dimensions to compute x/y.",
 			"Requires: browserId, windowId, tabId.",
@@ -247,7 +247,7 @@ export class McpDescriptionsUseCases implements McpDescriptionsInputPort {
 			"Highlight an element and instruct the human to act when automation fails or the step is human-only.",
 			'When: CAPTCHA, 2FA, irreversible confirmations, repeated tool failures, file inputs ("Choose file"/"Browse"/"Upload" — on MV2 and MV3, call this first instead of clicking), or MV3 inputs that tools cannot set (native <select>, range slider).',
 			"How: provide exactly one target — readablePath (preferred) OR x and y, not both; fill action requires value.",
-			"Requires: browserId, windowId, tabId, action (click | fill | hit-enter), message.",
+			"Requires: browserId, windowId, tabId, action (click | fill | hit-enter), message, and a target (readablePath preferred, or x and y).",
 			"Returns: humanMessage (relay verbatim to the user) and expiresInSeconds.",
 			"Avoid: both readablePath and coordinates.",
 		].join("\n");

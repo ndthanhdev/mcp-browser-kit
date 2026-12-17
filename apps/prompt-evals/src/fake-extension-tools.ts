@@ -42,6 +42,7 @@ export class FakeExtensionTools implements ExtensionToolCallInputPort {
 	private readonly recordsTabId?: string;
 	/** Checkboxes and radios the model has clicked, keyed by readablePath. */
 	private readonly checked = new Set<string>();
+	private readonly openedTabs: ExtensionContext["availableTabs"] = [];
 
 	constructor(options: FakeBrowserOptions) {
 		this.context = extensionContexts[options.context];
@@ -53,6 +54,10 @@ export class FakeExtensionTools implements ExtensionToolCallInputPort {
 	getExtensionContext = (): Promise<ExtensionContext> =>
 		this.call("getExtensionContext", {}, () => ({
 			...this.context,
+			availableTabs: [
+				...this.context.availableTabs,
+				...this.openedTabs,
+			],
 			// The real extension reports an empty list; the fixture's list only
 			// drives this fake's own manifest-version errors.
 			availableTools: [],
@@ -71,10 +76,20 @@ export class FakeExtensionTools implements ExtensionToolCallInputPort {
 				url,
 				windowId,
 			},
-			() => ({
-				tabId: "1900",
-				windowId,
-			}),
+			() => {
+				const tabId = String(1900 + this.openedTabs.length);
+				this.openedTabs.push({
+					id: tabId,
+					windowId,
+					url,
+					title: url,
+					active: true,
+				});
+				return {
+					tabId,
+					windowId,
+				};
+			},
 		);
 
 	closeTab = (tabId: string): Promise<void> =>
@@ -250,7 +265,11 @@ export class FakeExtensionTools implements ExtensionToolCallInputPort {
 				tabId,
 				readablePath,
 			},
-			() => this.pageChange(tabId, readablePath),
+			() => ({
+				...this.pageChange(tabId, readablePath),
+				changed: true,
+				added: 1,
+			}),
 		);
 
 	scrollPage = (
@@ -406,9 +425,9 @@ export class FakeExtensionTools implements ExtensionToolCallInputPort {
 	}
 
 	private tab(tabId: string) {
-		const tab = this.context.availableTabs.find(
-			(candidate) => candidate.id === tabId,
-		);
+		const tab =
+			this.openedTabs.find((candidate) => candidate.id === tabId) ??
+			this.context.availableTabs.find((candidate) => candidate.id === tabId);
 		if (!tab) {
 			throw new Error(`Tab not found: ${tabId}`);
 		}

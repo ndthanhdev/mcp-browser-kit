@@ -24,11 +24,17 @@ const KEYSTROKES_MAX_CHARS = 100;
 /** Characters of `next` in a partial fill's progress, as in the extension. */
 const NEXT_PREVIEW_CHARS = 20;
 
+const ACTION_STATUS_RECORD: ReadableElementRecord = [
+	"f1:e90",
+	"status",
+	"Action completed",
+];
+
 /** Page-change text for actions: a visible change, so the model does not read success as a no-op and retry. */
 const ACTION_DONE = [
 	"Done. Page changed (1 added, 0 removed).",
 	"```diff",
-	'+ ["f1:e90", "status", "Action completed"]',
+	`+ ${JSON.stringify(ACTION_STATUS_RECORD)}`,
 	"```",
 ].join("\n");
 
@@ -78,6 +84,23 @@ export class FakeMcpBrowser {
 	private readonly elementsName?: ElementsFixtureName;
 	private readonly snapshots = new Map<string, string>();
 	private readonly fieldStates = new Map<string, FieldState>();
+	private readonly checked = new Set<string>();
+	private readonly openedTabs: Array<{
+		id: string;
+		windowId: string;
+		tabUri: string;
+		url: string;
+		title: string;
+		active: boolean;
+	}> = [];
+	private readonly completedActions = new Set<string>();
+	private readonly navigatedTabs = new Map<
+		string,
+		{
+			url: string;
+			title: string;
+		}
+	>();
 
 	constructor(options: FakeMcpBrowserOptions) {
 		this.contextName = options.context ?? "mv3";
@@ -111,7 +134,28 @@ export class FakeMcpBrowser {
 
 	private run(name: string, input: Input): string {
 		if (name === "getContext") {
-			return JSON.stringify(mcpContexts[this.contextName], null, 2);
+			const base = mcpContexts[this.contextName];
+			if (this.openedTabs.length === 0) {
+				return JSON.stringify(base, null, 2);
+			}
+			return JSON.stringify(
+				{
+					...base,
+					browsers: base.browsers.map((browser, idx) =>
+						idx === 0
+							? {
+									...browser,
+									tabs: [
+										...browser.tabs,
+										...this.openedTabs,
+									],
+								}
+							: browser,
+					),
+				},
+				null,
+				2,
+			);
 		}
 		this.checkSupported(name);
 		switch (name) {
@@ -153,12 +197,25 @@ export class FakeMcpBrowser {
 					skipped: [],
 				});
 			}
-			case "openTab":
-				return ok({
-					browserId: input.browserId,
-					windowId: input.windowId,
-					tabId: "1900",
+			case "openTab": {
+				const tabId = String(1900 + this.openedTabs.length);
+				const url = String(input.url ?? "");
+				const windowId = String(input.windowId ?? "");
+				const browserId = String(input.browserId ?? "");
+				this.openedTabs.push({
+					id: tabId,
+					windowId,
+					tabUri: `bk:///browsers/${browserId}/tabs/${tabId}`,
+					url,
+					title: url,
+					active: true,
 				});
+				return ok({
+					browserId,
+					windowId,
+					tabId,
+				});
+			}
 			case "closeTab":
 				this.tab(input);
 				return ok({});
@@ -167,16 +224,56 @@ export class FakeMcpBrowser {
 				return ok(7);
 			case "fillTextToElement":
 				return this.fill(input);
-			case "showHumanHint":
-				if (input.readablePath) this.element(input);
+			case "clickOnElement": {
+				const [readablePath, role, text] = this.element(input);
+				const tab = this.tab(input);
+				if (role === "link") {
+					const slug =
+						text
+							.toLowerCase()
+							.replace(/[^a-z0-9]+/g, "-")
+							.replace(/^-|-$/g, "") || "page";
+					const nextUrl = `${new URL(tab.url).origin}/${slug}`;
+					this.navigatedTabs.set(tab.id, {
+						url: nextUrl,
+						title: text,
+					});
+					return `Done. Navigated to ${nextUrl} — read readable-elements for the new page.`;
+				}
+				if (role === "checkbox" || role === "radio") {
+					const key = fieldKey(tab.id, readablePath);
+					const before = this.element(input);
+					if (role === "radio" || !this.checked.delete(key)) {
+						this.checked.add(key);
+					}
+					return describeFill(before, this.element(input));
+				}
+				this.completedActions.add(tab.id);
+				return ACTION_DONE;
+			}
+			case "showHumanHint": {
+				if (input.action === "fill" && !String(input.value ?? "").trim()) {
+					throw new ToolError("fill action requires value");
+				}
+				const hasPath = Boolean(String(input.readablePath ?? "").trim());
+				const hasCoords = input.x !== undefined && input.y !== undefined;
+				if (hasPath && hasCoords) {
+					throw new ToolError("provide readablePath or x and y, not both");
+				}
+				if (!hasPath && !hasCoords) {
+					throw new ToolError("provide readablePath or x and y");
+				}
+				if (hasPath) this.element(input);
 				else this.tab(input);
 				return JSON.stringify({
 					humanMessage: `Please ${input.action} in the highlighted area: ${input.message}`,
 					expiresInSeconds: 120,
 				});
+			}
 			default:
 				if (input.readablePath) this.element(input);
 				else this.tab(input);
+				this.completedActions.add(this.tabId(input));
 				return ACTION_DONE;
 		}
 	}
@@ -210,9 +307,11 @@ export class FakeMcpBrowser {
 
 	private tab(input: Input) {
 		const tabId = this.tabId(input);
-		const tab = mcpContexts[this.contextName].browsers
-			.flatMap((browser) => browser.tabs)
-			.find((candidate) => candidate.id === tabId);
+		const tab =
+			this.openedTabs.find((candidate) => candidate.id === tabId) ??
+			mcpContexts[this.contextName].browsers
+				.flatMap((browser) => browser.tabs)
+				.find((candidate) => candidate.id === tabId);
 		if (!tab) throw new ToolError(`Tab not found: ${tabId}`);
 		return tab;
 	}
@@ -231,8 +330,29 @@ export class FakeMcpBrowser {
 
 	private records(input: Input): ReadableElementRecord[] {
 		const tabId = this.tabId(input);
-		return (this.fixture(input)?.records ?? []).map((record) => {
-			const field = this.fieldStates.get(fieldKey(tabId, record[0]));
+		const navigated = this.navigatedTabs.get(tabId);
+		if (navigated) {
+			return [
+				[
+					"f1:e1",
+					"heading",
+					navigated.title,
+				],
+			];
+		}
+		const records: ReadableElementRecord[] = (
+			this.fixture(input)?.records ?? []
+		).map((record): ReadableElementRecord => {
+			const key = fieldKey(tabId, record[0]);
+			if (this.checked.has(key)) {
+				return [
+					record[0],
+					record[1],
+					record[2],
+					"checked",
+				];
+			}
+			const field = this.fieldStates.get(key);
 			if (!field) return record;
 			const [path, role, text] = record;
 			return field.value
@@ -248,6 +368,12 @@ export class FakeMcpBrowser {
 						text,
 					];
 		});
+		return this.completedActions.has(tabId)
+			? [
+					...records,
+					ACTION_STATUS_RECORD,
+				]
+			: records;
 	}
 
 	private element(input: Input): ReadableElementRecord {
@@ -319,6 +445,8 @@ export class FakeMcpBrowser {
 
 	private text(input: Input): string {
 		const tab = this.tab(input);
+		const navigated = this.navigatedTabs.get(tab.id);
+		if (navigated) return navigated.title;
 		return (pageText as Record<string, string>)[tab.id] ?? tab.title;
 	}
 

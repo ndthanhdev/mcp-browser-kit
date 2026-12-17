@@ -183,7 +183,7 @@ export const showHumanHintInputSchema = {
 		.string()
 		.optional()
 		.describe(
-			"Stable element id from readable-elements (e.g. f1:e1a); provide this OR x+y, not both",
+			"Required target (unless x and y are provided): stable element id from readable-elements (e.g. f1:e1a); provide readablePath OR x+y, not both",
 		),
 	x: z
 		.number()
