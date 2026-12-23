@@ -54,7 +54,7 @@
 		"quick-lru": "^7.3.0",
 		"ramda": "^0.32.0",
 		"reflect-metadata": "^0.2.2",
-		"sanitize-html": "^2.18.1",
+		"sanitize-html": "^2.18.2",
 		"semver": "^7.8.5",
 		"serve": "^14.2.6",
 		"simple-git": "^4.0.2",
