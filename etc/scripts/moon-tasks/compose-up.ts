@@ -1,51 +1,82 @@
 #!/usr/bin/env -S yarn dlx tsx
 import "zx/globals";
 import {
+	gatewayContainerPort,
+	gatewayService,
+	getComposeArgs,
 	getComposeEnv,
 	getComposeProject,
-	PROMPTFOO_UI_PORT,
-	STORYBOOK_PORT,
+	portlessBin,
+	toAppRouteName,
+	toGatewayRouteName,
 } from "@mcp-browser-kit/scripts/utils/compose-env";
 import { workDirs } from "@mcp-browser-kit/scripts/utils/work-dirs";
 
 $.verbose = true;
 
 const composeEnv = await getComposeEnv();
-const composeFile = workDirs.etc.docker.compose.path;
+const composeArgs = await getComposeArgs();
 const compose = $({
 	env: {
 		...process.env,
 		...composeEnv,
 	},
 });
+const portless = $({
+	cwd: workDirs.path,
+});
 
-await compose`docker compose -f ${composeFile} up --build --detach`;
+await compose`docker compose ${composeArgs} up --build --detach --remove-orphans`;
 
-const getUrl = async (
-	service: string,
-	containerPort: number,
-): Promise<string> => {
-	const published = await compose({
+// Docker picks a new loopback port whenever `gateway` is recreated, so the
+// single wildcard parent route is re-registered with --force on every run.
+const published = await compose({
+	quiet: true,
+})`docker compose ${composeArgs} port ${gatewayService} ${String(gatewayContainerPort)}`;
+const port = published.stdout.trim().split(":").at(-1) ?? "";
+const gatewayRoute = toGatewayRouteName(composeEnv.WORKTREE);
+
+try {
+	await portless`${portlessBin} alias ${gatewayRoute} ${port} --force`;
+} catch (error) {
+	throw new Error(
+		`Could not register the portless route ${gatewayRoute}. Start the proxy with \`yarn portless proxy start --wildcard\` (or \`yarn portless service install --wildcard\` to start it at boot), then rerun.`,
+		{
+			cause: error,
+		},
+	);
+}
+
+const allServices = (
+	await compose({
 		quiet: true,
-	})`docker compose -f ${composeFile} port ${service} ${String(containerPort)}`;
-	const port = published.stdout.trim().split(":").at(-1) ?? "";
+	})`docker compose ${composeArgs} config --services`
+).stdout
+	.trim()
+	.split(/\s+/u)
+	.filter((service) => service !== "install" && service !== gatewayService);
 
-	return `http://127.0.0.1:${port}`;
-};
+const urls = await Promise.all(
+	allServices.map(async (service) => {
+		const route = toAppRouteName(composeEnv.WORKTREE, service);
+		const url = (
+			await portless({
+				quiet: true,
+			})`${portlessBin} get ${route} --no-worktree`
+		).stdout.trim();
 
-const [promptfooUrl, storybookUrl] = await Promise.all([
-	getUrl("prompt-evals", PROMPTFOO_UI_PORT),
-	getUrl("storybook", STORYBOOK_PORT),
-]);
+		return `${service}: ${url}`;
+	}),
+);
 
 const project = getComposeProject(composeEnv);
+const composeFile = workDirs.etc.docker.compose.path;
 
 console.log(
 	[
-		`promptfoo UI: ${promptfooUrl}`,
-		`storybook: ${storybookUrl}`,
-		`shell: docker compose -f ${composeFile} -p ${project} exec prompt-evals bash`,
-		"run evals (in the shell): moon run prompt-evals:eval",
+		...urls,
+		`shell: docker compose -f ${composeFile} -p ${project} exec evals bash`,
+		"run evals (in the shell): moon run evals:eval",
 		`logs: docker compose -f ${composeFile} -p ${project} logs -f`,
 	].join("\n"),
 );

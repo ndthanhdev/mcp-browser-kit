@@ -9,15 +9,15 @@ prompts:
 
 # The provider runs BrowserAgentUseCase against a fake browser that answers
 # from src/fixtures.ts, over the OpenAI-compatible transport the extension uses.
-# PROMPT_EVALS_LLM_BASE_URL and PROMPT_EVALS_LLM_API_KEY point at the endpoint
-# serving PROMPT_EVALS_LLM_MODEL.
+# EVALS_LLM_BASE_URL and EVALS_LLM_API_KEY point at the endpoint
+# serving EVALS_LLM_MODEL.
 providers:
   - id: file://../src/agent-provider.ts
-    label: "{{ env.PROMPT_EVALS_LLM_MODEL }}"
+    label: "{{ env.EVALS_LLM_MODEL }}"
     config:
-      baseUrl: "{{ env.PROMPT_EVALS_LLM_BASE_URL }}"
-      apiKeyEnv: PROMPT_EVALS_LLM_API_KEY
-      model: "{{ env.PROMPT_EVALS_LLM_MODEL }}"
+      baseUrl: "{{ env.EVALS_LLM_BASE_URL }}"
+      apiKeyEnv: EVALS_LLM_API_KEY
+      model: "{{ env.EVALS_LLM_MODEL }}"
 
 tests:
   - file://tests/*.yaml

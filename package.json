@@ -51,6 +51,7 @@
 		"p-timeout": "^7.0.2",
 		"pino": "^10.4.0",
 		"pino-pretty": "^13.2.0",
+		"portless": "^0.15.12",
 		"quick-lru": "^7.3.0",
 		"ramda": "^0.32.0",
 		"reflect-metadata": "^0.2.2",

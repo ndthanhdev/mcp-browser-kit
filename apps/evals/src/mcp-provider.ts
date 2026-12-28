@@ -48,7 +48,7 @@ const listServerTools = (serverPath: string): Promise<McpTool[]> => {
 	if (!tools) {
 		tools = (async () => {
 			const client = new Client({
-				name: "mbk-prompt-evals",
+				name: "mbk-evals",
 				version: "0.0.0",
 			});
 			await client.connect(

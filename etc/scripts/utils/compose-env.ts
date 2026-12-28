@@ -1,32 +1,24 @@
 import "zx/globals";
 import path from "node:path";
 import { parseEnv } from "node:util";
-import { workDirs } from "@mcp-browser-kit/scripts/utils/work-dirs";
 import fse from "fs-extra";
+import { workDirs } from "./work-dirs";
 
-/** Container port of the promptfoo UI in etc/docker/docker-compose.yml. */
-export const PROMPTFOO_UI_PORT = 15_500;
+/** Prefix of compose project names and last label of portless routes. */
+export const projectName = "mbk";
 
-/** Container port of Storybook in etc/docker/docker-compose.yml. */
-export const STORYBOOK_PORT = 6006;
+/** Single gateway service in etc/docker/docker-compose.yml that portless routes to. */
+export const gatewayService = "gateway";
+export const gatewayContainerPort = 80;
 
-/**
- * Optional variables compose takes from the root `.env`: the UID/GID of the
- * container's `dev` user (defaulting to 1000) and the eval LLM settings, which
- * it passes into the container.
- */
-const FILE_VARIABLE_NAMES = [
-	"UID",
-	"GID",
-	"PROMPT_EVALS_LLM_BASE_URL",
-	"PROMPT_EVALS_LLM_API_KEY",
-	"PROMPT_EVALS_LLM_MODEL",
-] as const;
+/** Path to the workspace-pinned portless CLI binary. */
+export const portlessBin = path.join(
+	workDirs.path,
+	"node_modules/.bin/portless",
+);
 
-type FileVariableName = (typeof FILE_VARIABLE_NAMES)[number];
-
-/** Variables etc/docker/docker-compose.yml reads. */
-export interface ComposeEnv extends Partial<Record<FileVariableName, string>> {
+/** Variables etc/docker/docker-compose.yml reads beyond root `.env`. */
+export interface ComposeEnv {
 	/** Absolute path of this checkout; compose mounts it at the same path. */
 	// biome-ignore lint/style/useNamingConvention: environment variable read by docker compose.
 	WORKSPACE_DIR: string;
@@ -75,7 +67,41 @@ export const getWorktreeName = async (directory: string): Promise<string> => {
 
 /** Compose project of this worktree, matching `name:` in docker-compose.yml. */
 export const getComposeProject = (env: ComposeEnv): string =>
-	`mbk-${env.WORKTREE}`;
+	`${projectName}-${env.WORKTREE}`;
+
+/** portless wildcard parent route for a worktree's compose gateway: `main.mbk`, or `bk.mbk`. */
+export const toGatewayRouteName = (worktree: string): string =>
+	[
+		worktree,
+		projectName,
+	].join(".");
+
+/** portless route for an app: `storybook.main.mbk`, or `storybook.bk.mbk` in worktree `bk`. */
+export const toAppRouteName = (worktree: string, app: string): string =>
+	[
+		app,
+		worktree,
+		projectName,
+	].join(".");
+
+/** Base `docker compose` args pointing at etc/docker/docker-compose.yml and root `.env` if present. */
+export const getComposeArgs = async (
+	directory = workDirs.path,
+): Promise<string[]> => {
+	const envFile = path.join(directory, ".env");
+	const envArgs = (await fse.pathExists(envFile))
+		? [
+				"--env-file",
+				envFile,
+			]
+		: [];
+
+	return [
+		...envArgs,
+		"-f",
+		workDirs.etc.docker.compose.path,
+	];
+};
 
 const getGitCommonDirectory = async (directory: string): Promise<string> => {
 	const output = await $({
@@ -87,23 +113,15 @@ const getGitCommonDirectory = async (directory: string): Promise<string> => {
 };
 
 /**
- * Resolves WORKTREE and the root `.env` variables from the shell environment,
- * then the root `.env`; WORKTREE falls back to the worktree itself. Empty
- * values count as unset, as they do in compose's `${VAR:-default}`.
+ * Resolves WORKSPACE_DIR, GIT_COMMON_DIR, and WORKTREE (from the shell
+ * environment, then root `.env`, then the worktree itself). Other root `.env`
+ * variables are loaded natively by Docker Compose via `--env-file`.
  */
 export const getComposeEnv = async (
 	directory = workDirs.path,
 ): Promise<ComposeEnv> => {
 	const fileEnv = await readEnvFile(path.join(directory, ".env"));
-	const read = (name: string): string | undefined =>
-		process.env[name] || fileEnv[name] || undefined;
-	const fileVariables = Object.fromEntries(
-		FILE_VARIABLE_NAMES.map((name) => [
-			name,
-			read(name),
-		]).filter(([, value]) => value),
-	) as Partial<Record<FileVariableName, string>>;
-	const override = read("WORKTREE");
+	const override = process.env.WORKTREE || fileEnv.WORKTREE || undefined;
 	const worktree = override
 		? toLabel(override)
 		: await getWorktreeName(directory);
@@ -115,7 +133,6 @@ export const getComposeEnv = async (
 	}
 
 	return {
-		...fileVariables,
 		// biome-ignore lint/style/useNamingConvention: environment variable read by docker compose.
 		WORKSPACE_DIR: directory,
 		// biome-ignore lint/style/useNamingConvention: environment variable read by docker compose.

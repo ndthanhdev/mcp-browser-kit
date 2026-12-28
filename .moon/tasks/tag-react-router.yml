@@ -13,8 +13,9 @@ fileGroups:
   - build/**/*
 tasks:
   react-router-dev:
+    toolchain: node
     preset: server
-    command: yarn dev
+    script: $workspaceRoot/etc/scripts/moon-tasks/portless-run.ts $project react-router dev --host 127.0.0.1 --port {port} --strictPort
     inputs:
     - '@group(react-router-config)'
     - '@group(react-router-src)'
