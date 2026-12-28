@@ -29,7 +29,10 @@ tasks:
   playwright-show-report:
     toolchain: node
     preset: server
-    script: playwright show-report target/playwright/playwright-report
+    # `--host 0.0.0.0` is required so Playwright's HttpServer disables its
+    # loopback-only Host header check (which otherwise returns 403 for the
+    # `*.localhost` hostname forwarded by portless).
+    script: $workspaceRoot/etc/scripts/moon-tasks/portless-run.ts $project playwright show-report --host 0.0.0.0 --port {port} target/playwright/playwright-report
     inputs:
     - ./target/playwright/playwright-report/**/*
 inheritedBy:

@@ -1,5 +1,5 @@
 {
-	"name": "@mcp-browser-kit/prompt-evals",
+	"name": "@mcp-browser-kit/evals",
 	"private": true,
 	"type": "module",
 	"devDependencies": {

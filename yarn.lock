@@ -3084,6 +3084,17 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@mcp-browser-kit/evals@workspace:apps/evals":
+  version: 0.0.0-use.local
+  resolution: "@mcp-browser-kit/evals@workspace:apps/evals"
+  dependencies:
+    "@ai-sdk/openai-compatible": "npm:^3.0.74"
+    "@modelcontextprotocol/sdk": "npm:^1.32.1"
+    ai: "npm:^7.0.146"
+    promptfoo: "npm:^0.125.0"
+  languageName: unknown
+  linkType: soft
+
 "@mcp-browser-kit/ext-e2e@workspace:apps/ext-e2e":
   version: 0.0.0-use.local
   resolution: "@mcp-browser-kit/ext-e2e@workspace:apps/ext-e2e"
@@ -3205,17 +3216,6 @@ __metadata:
     "@modelcontextprotocol/sdk": "npm:^1.32.1"
     typescript: "npm:^5.9.3"
     web-ext: "npm:^9.4.0"
-  languageName: unknown
-  linkType: soft
-
-"@mcp-browser-kit/prompt-evals@workspace:apps/prompt-evals":
-  version: 0.0.0-use.local
-  resolution: "@mcp-browser-kit/prompt-evals@workspace:apps/prompt-evals"
-  dependencies:
-    "@ai-sdk/openai-compatible": "npm:^3.0.74"
-    "@modelcontextprotocol/sdk": "npm:^1.32.1"
-    ai: "npm:^7.0.146"
-    promptfoo: "npm:^0.125.0"
   languageName: unknown
   linkType: soft
 
@@ -15842,6 +15842,16 @@ __metadata:
   languageName: node
   linkType: hard
 
+"portless@npm:^0.15.12":
+  version: 0.15.13
+  resolution: "portless@npm:0.15.13"
+  bin:
+    portless: dist/cli.js
+  checksum: 10c0/df218a1ef7d7f0ede5dd387f57625a166abfd70cb66c1f732c905fdcc5dee001d07043d09c686cb18e464059717197edc6846a72bd9a2207eb0c4a8fc414660e
+  conditions: (os=darwin | os=linux | os=win32)
+  languageName: node
+  linkType: hard
+
 "postcss-load-config@npm:^6.0.1":
   version: 6.0.1
   resolution: "postcss-load-config@npm:6.0.1"
@@ -17161,6 +17171,7 @@ __metadata:
     p-timeout: "npm:^7.0.2"
     pino: "npm:^10.4.0"
     pino-pretty: "npm:^13.2.0"
+    portless: "npm:^0.15.12"
     quick-lru: "npm:^7.3.0"
     ramda: "npm:^0.32.0"
     reflect-metadata: "npm:^0.2.2"

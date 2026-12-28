@@ -28,6 +28,9 @@
 	],
 	"references": [
 		{
+			"path": "./apps/evals"
+		},
+		{
 			"path": "./apps/ext-e2e"
 		},
 		{
@@ -41,9 +44,6 @@
 		},
 		{
 			"path": "./apps/m3"
-		},
-		{
-			"path": "./apps/prompt-evals"
 		},
 		{
 			"path": "./apps/server"

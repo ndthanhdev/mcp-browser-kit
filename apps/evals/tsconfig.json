@@ -2,7 +2,7 @@
 	"extends": "../../tsconfig.options.json",
 	"compilerOptions": {
 		"emitDeclarationOnly": true,
-		"outDir": "../../.moon/cache/types/apps/prompt-evals",
+		"outDir": "../../.moon/cache/types/apps/evals",
 		"paths": {
 			"@mcp-browser-kit/core-extension": [
 				"../../packages/core-extension/src/index.ts"

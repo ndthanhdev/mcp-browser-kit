@@ -6,6 +6,12 @@
 # worktrees don't share containers.
 name: mbk-${WORKTREE:-main}
 
+# Services stay on the internal compose network behind a single `gateway`
+# container (Caddy) that publishes one loopback port. `moon run
+# scripts:compose-up` routes `<worktree>.mbk` to `gateway` via portless
+# (`--wildcard`), so `https://<service>.<worktree>.mbk.localhost` reaches each
+# service and app restarts never change the host port.
+
 x-dev: &dev
   build:
     context: ../..
@@ -43,28 +49,38 @@ services:
       - -lc
       - yarn install
 
+  # Single reverse proxy for all web services in this stack. Docker picks one
+  # loopback port; `moon run scripts:compose-up` aliases `<worktree>.mbk` to it
+  # (requires the host portless proxy started with `--wildcard`).
+  gateway:
+    image: caddy:2-alpine
+    ports:
+      - "127.0.0.1::80"
+    configs:
+      - source: caddyfile
+        target: /etc/caddy/Caddyfile
+
   # Serves the promptfoo UI; run evals from a shell inside it with
-  # `moon run prompt-evals:eval`.
-  prompt-evals:
+  # `moon run evals:eval`. Reached via `gateway` at
+  # https://evals.<worktree>.mbk.localhost.
+  evals:
     <<: [*dev, *installed]
     # Model under evaluation, so `promptfoo` works from a plain shell too.
     environment:
-      - PROMPT_EVALS_LLM_BASE_URL
-      - PROMPT_EVALS_LLM_API_KEY
-      - PROMPT_EVALS_LLM_MODEL
+      - EVALS_LLM_BASE_URL
+      - EVALS_LLM_API_KEY
+      - EVALS_LLM_MODEL
     command:
       - bash
       - -lc
-      - moon run prompt-evals:view -- --port 15500 --no
-    # Docker picks the loopback port; `moon run scripts:compose-up` prints it.
-    ports:
-      - "127.0.0.1::15500"
+      - moon run evals:view -- --port 15500 --no
     extra_hosts:
-      # Lets PROMPT_EVALS_LLM_BASE_URL reach a model served on the host.
+      # Lets EVALS_LLM_BASE_URL reach a model served on the host.
       - host.docker.internal:host-gateway
 
   # Serves the aggregated Storybook of etc/storybook, reloading on edits made
-  # from the host.
+  # from the host. Reached via `gateway` at
+  # https://storybook.<worktree>.mbk.localhost.
   storybook:
     <<: [*dev, *installed]
     environment:
@@ -73,9 +89,19 @@ services:
       - bash
       - -lc
       - moon run storybook:storybook-dev -- --host 0.0.0.0
-    # Docker picks the loopback port; `moon run scripts:compose-up` prints it.
-    ports:
-      - "127.0.0.1::6006"
+
+configs:
+  caddyfile:
+    content: |
+      {
+        auto_https off
+      }
+      http://evals.${WORKTREE:-main}.mbk.localhost {
+        reverse_proxy evals:15500
+      }
+      http://storybook.${WORKTREE:-main}.mbk.localhost {
+        reverse_proxy storybook:6006
+      }
 
 volumes:
   yarn_cache: {}

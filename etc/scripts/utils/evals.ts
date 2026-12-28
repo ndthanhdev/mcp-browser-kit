@@ -3,8 +3,8 @@ import path from "node:path";
 import fse from "fs-extra";
 import { workDirs } from "./work-dirs";
 
-const PROMPT_EVALS_PASS_RATE_THRESHOLD = 90;
-const REPORT_RELATIVE_PATH = "apps/prompt-evals/target/promptfoo";
+const EVALS_PASS_RATE_THRESHOLD = 90;
+const REPORT_RELATIVE_PATH = "apps/evals/target/promptfoo";
 /** One promptfoo suite per prompt set; each writes `<suite>/results.json` under the report dir. */
 const EVAL_SUITES = [
 	"mcp",
@@ -12,11 +12,11 @@ const EVAL_SUITES = [
 ] as const;
 /** OpenAI-compatible endpoint and key for the model under evaluation. */
 const LLM_SECRET_NAMES = [
-	"PROMPT_EVALS_LLM_BASE_URL",
-	"PROMPT_EVALS_LLM_API_KEY",
+	"EVALS_LLM_BASE_URL",
+	"EVALS_LLM_API_KEY",
 ] as const;
 /** Id of the model under evaluation, as the endpoint names it. */
-const LLM_MODEL_NAME = "PROMPT_EVALS_LLM_MODEL";
+const LLM_MODEL_NAME = "EVALS_LLM_MODEL";
 
 interface PromptfooResults {
 	results: {
@@ -29,12 +29,12 @@ interface PromptfooResults {
 }
 
 /**
- * Runs `prompt-evals:eval` (the MCP server and browser agent suites) inside the
+ * Runs `evals:eval` (the MCP server and browser agent suites) inside the
  * Dagger build env, exports the promptfoo reports, then fails when either
  * suite's pass rate is below the threshold. promptfoo's own exit code is
  * disabled in the container so the reports are exported even when tests fail.
  */
-export const runPromptEvals = async () => {
+export const runEvals = async () => {
 	const missingKeys = [
 		...LLM_SECRET_NAMES,
 		LLM_MODEL_NAME,
@@ -86,7 +86,7 @@ export const runPromptEvals = async () => {
 		"scripts:git-shallow-remove",
 		"with-moon-task",
 		"--task",
-		"prompt-evals:eval",
+		"evals:eval",
 		"container",
 		"directory",
 		`--path=${REPORT_RELATIVE_PATH}`,
@@ -114,7 +114,7 @@ const summarizeSuite = async (reportDir: string, suite: string) => {
 	const total = successes + failures + errors;
 	const passRate = total === 0 ? 0 : (successes / total) * 100;
 	return {
-		passed: passRate >= PROMPT_EVALS_PASS_RATE_THRESHOLD,
-		summary: `${suite} evals pass rate ${passRate.toFixed(2)}% (${successes} passed, ${failures} failed, ${errors} errors), threshold ${PROMPT_EVALS_PASS_RATE_THRESHOLD}%`,
+		passed: passRate >= EVALS_PASS_RATE_THRESHOLD,
+		summary: `${suite} evals pass rate ${passRate.toFixed(2)}% (${successes} passed, ${failures} failed, ${errors} errors), threshold ${EVALS_PASS_RATE_THRESHOLD}%`,
 	};
 };
