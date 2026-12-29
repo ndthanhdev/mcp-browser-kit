@@ -21,7 +21,7 @@ jobs:
       - name: Setup Dagger
         uses: dagger/dagger-for-github@v8.4.1
         with:
-          version: v0.21.7
+          version: v0.21.12
           verb: functions
           workdir: ./etc/workflow-runtime
 
