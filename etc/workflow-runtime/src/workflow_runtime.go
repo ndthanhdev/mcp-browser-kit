@@ -25,7 +25,10 @@ func (m *WorkflowRuntime) BuildBaseEnv(ctx context.Context) *WorkflowRuntime {
 		WithEnvVariable("PROTO_HOME", "/root/.proto", dagger.ContainerWithEnvVariableOpts{Expand: true}).
 		WithEnvVariable("PATH", "$PATH:$PROTO_HOME/shims:$PROTO_HOME/bin", dagger.ContainerWithEnvVariableOpts{Expand: true}).
 		WithExec([]string{"proto", "setup"}).
-		WithExec([]string{"bash", "-l", "-c", "proto setup"})
+		WithExec([]string{"bash", "-l", "-c", "proto setup"}).
+		// Pre-install proto into $PROTO_HOME/tools/proto/0.65.3 so `moon setup`
+		// skips SetupProto instead of fetching ghcr.io/moonrepo/proto_tool.
+		WithExec([]string{"proto", "install", "proto", "0.65.3"})
 
 	return m
 }

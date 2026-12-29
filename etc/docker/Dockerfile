@@ -32,6 +32,7 @@ RUN curl -fsSL https://moonrepo.dev/install/proto.sh | bash -s "${PROTO_VERSION}
 COPY --chown=dev:dev .prototools /home/dev/toolchain/.prototools
 
 RUN cd /home/dev/toolchain \
+	&& proto install proto "${PROTO_VERSION}" \
 	&& proto install node \
 	&& proto install yarn \
 	&& proto install moon
