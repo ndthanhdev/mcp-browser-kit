@@ -155,9 +155,54 @@ export const createMbkTheme = (motionPreference: MotionPreference) => {
 		components: {
 			// biome-ignore lint/style/useNamingConvention: MUI's component key.
 			MuiCssBaseline: {
-				styleOverrides: (theme) => ({
-					":focus-visible": focusOutline(theme.vars.palette.brand.focusRing),
-				}),
+				styleOverrides: (theme) => {
+					const thumbIdle = "transparent";
+					const thumbVisible = `color-mix(in srgb, ${theme.vars.palette.text.primary} 22%, transparent)`;
+					const thumbHover = `color-mix(in srgb, ${theme.vars.palette.text.primary} 40%, transparent)`;
+					const thumbActive = `color-mix(in srgb, ${theme.vars.palette.text.primary} 55%, transparent)`;
+
+					return {
+						":focus-visible": focusOutline(theme.vars.palette.brand.focusRing),
+						"*": {
+							"--mbk-scrollbar-thumb": thumbIdle,
+						},
+						"*:hover, *:focus-within, *[data-mbk-scrolling='true']": {
+							"--mbk-scrollbar-thumb": thumbVisible,
+						},
+						"*::-webkit-scrollbar": {
+							width: 6,
+							height: 6,
+						},
+						"*::-webkit-scrollbar-track": {
+							backgroundColor: "transparent",
+						},
+						"*::-webkit-scrollbar-corner": {
+							backgroundColor: "transparent",
+						},
+						"*::-webkit-scrollbar-thumb": {
+							backgroundColor: "var(--mbk-scrollbar-thumb)",
+							borderRadius: 9999,
+						},
+						"*::-webkit-scrollbar-thumb:hover": {
+							backgroundColor: thumbHover,
+						},
+						"*::-webkit-scrollbar-thumb:active": {
+							backgroundColor: thumbActive,
+						},
+						// Gate standard scrollbar properties so Chromium keeps custom
+						// `::-webkit-scrollbar` pill rendering while Firefox gets thin
+						// auto-hiding scrollbars.
+						"@supports not selector(::-webkit-scrollbar)": {
+							"*": {
+								scrollbarWidth: "thin",
+								scrollbarColor: "transparent transparent",
+							},
+							"*:hover, *:focus-within, *[data-mbk-scrolling='true']": {
+								scrollbarColor: `${thumbVisible} transparent`,
+							},
+						},
+					};
+				},
 			},
 			// ButtonBase and Link reset `outline` and track keyboard focus with a
 			// class instead, so the global rule above never reaches them.

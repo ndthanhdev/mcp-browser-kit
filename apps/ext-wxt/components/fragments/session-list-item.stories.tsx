@@ -1,5 +1,6 @@
 import List from "@mui/material/List";
 import type { Meta, StoryObj } from "@storybook/react-vite";
+import { fn, within } from "storybook/test";
 import { sessionFixture } from "@/components/story-fixtures";
 import { SessionListItem } from "./session-list-item";
 
@@ -60,6 +61,40 @@ export const Ended: Story = {
 export const Selected: Story = {
 	args: {
 		selected: true,
+	},
+};
+
+export const Deletable: Story = {
+	args: {
+		onDelete: fn(),
+	},
+};
+
+export const MenuOpen: Story = {
+	args: {
+		onDelete: fn(),
+	},
+	play: async ({ canvas, userEvent }) => {
+		const actions = canvas.getByRole("button", {
+			name: "Thread actions",
+		});
+		await userEvent.click(actions);
+	},
+};
+
+export const ConfirmDelete: Story = {
+	args: {
+		onDelete: fn(),
+	},
+	play: async ({ canvas, userEvent }) => {
+		const actions = canvas.getByRole("button", {
+			name: "Thread actions",
+		});
+		await userEvent.click(actions);
+		const deleteItem = within(document.body).getByRole("menuitem", {
+			name: "Delete",
+		});
+		await userEvent.click(deleteItem);
 	},
 };
 

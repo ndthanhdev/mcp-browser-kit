@@ -1,11 +1,15 @@
 import { type ModelMessage, stepCountIs, ToolLoopAgent } from "ai";
-import { inject, injectable } from "inversify";
+import { inject, injectable, optional } from "inversify";
 import type {
 	AgentEventListener,
 	AgentUnsubscribe,
 	BrowserAgentInputPort,
 } from "../input-ports/browser-agent";
 import { ExtensionToolCallInputPort } from "../input-ports/extension-tool-call";
+import {
+	AgentSessionStoreOutputPort,
+	type PersistedAgentSession,
+} from "../output-ports/agent-session-store";
 import { LlmProviderOutputPort } from "../output-ports/llm-provider";
 import { LoggerFactoryOutputPort } from "../output-ports/logger-factory";
 import type {
@@ -38,6 +42,21 @@ const withTarget = (prompt: string, target?: AgentTarget): string =>
 /** Stop the tool loop after this many steps to bound runaway turns. */
 const MAX_STEPS = 32;
 
+/** Maximum character length for auto-derived session titles. */
+const MAX_TITLE_LENGTH = 60;
+
+/** Derive a concise session title from the first user message. */
+const deriveSessionTitle = (content: string): string | undefined => {
+	const normalized = content.trim().replace(/\s+/gu, " ");
+	if (!normalized) {
+		return undefined;
+	}
+	if (normalized.length <= MAX_TITLE_LENGTH) {
+		return normalized;
+	}
+	return `${normalized.slice(0, MAX_TITLE_LENGTH - 1).trimEnd()}…`;
+};
+
 /** Internal per-session bookkeeping held in the registry. */
 interface SessionEntry {
 	session: AgentSession;
@@ -67,8 +86,9 @@ const DURABLE_EVENT_TYPES = new Set<AgentProgressEvent["type"]>([
 
 /**
  * Core wrap of the AI SDK v7 `ToolLoopAgent` (`ai`). Fulfils the
- * {@link BrowserAgentInputPort}: owns the agent loop, an in-memory session
- * registry, and event mapping; the model/provider sits behind the driven
+ * {@link BrowserAgentInputPort}: owns the agent loop, session registry,
+ * optional persistence via {@link AgentSessionStoreOutputPort}, and event
+ * mapping; the model/provider sits behind the driven
  * {@link LlmProviderOutputPort}, and tools act through the existing
  * {@link ExtensionToolCallInputPort}.
  *
@@ -83,6 +103,8 @@ export class BrowserAgentUseCase implements BrowserAgentInputPort {
 	private readonly logger;
 	private readonly sessions = new Map<string, SessionEntry>();
 	private readonly listeners = new Set<AgentEventListener>();
+	private readonly persistQueues = new Map<string, Promise<void>>();
+	private hydrationPromise?: Promise<void>;
 
 	constructor(
 		@inject(ExtensionToolCallInputPort)
@@ -91,13 +113,125 @@ export class BrowserAgentUseCase implements BrowserAgentInputPort {
 		private readonly llmProvider: LlmProviderOutputPort,
 		@inject(LoggerFactoryOutputPort)
 		loggerFactory: LoggerFactoryOutputPort,
+		@optional()
+		@inject(AgentSessionStoreOutputPort)
+		private readonly sessionStore?: AgentSessionStoreOutputPort,
 	) {
 		this.logger = loggerFactory.create("BrowserAgentUseCase");
+	}
+
+	/** Lazily hydrate persisted sessions once per worker lifetime. */
+	private ensureHydrated(): Promise<void> {
+		if (!this.sessionStore) {
+			return Promise.resolve();
+		}
+		if (!this.hydrationPromise) {
+			this.hydrationPromise = this.hydrateFromStore();
+		}
+		return this.hydrationPromise;
+	}
+
+	private async hydrateFromStore(): Promise<void> {
+		if (!this.sessionStore) {
+			return;
+		}
+		try {
+			const persisted = await this.sessionStore.loadAll();
+			for (const item of persisted) {
+				if (this.sessions.has(item.session.sessionId)) {
+					continue;
+				}
+				const wasRunning = item.session.status === "running";
+				const session: AgentSession = wasRunning
+					? {
+							...item.session,
+							status: "idle",
+						}
+					: item.session;
+				const entry: SessionEntry = {
+					session,
+					messages: [
+						...item.messages,
+					],
+					history: [
+						...item.history,
+					],
+				};
+				this.sessions.set(session.sessionId, entry);
+				if (wasRunning) {
+					await this.persistEntry(entry);
+				}
+			}
+		} catch (error) {
+			this.logger.error("Failed to hydrate persisted agent sessions", error);
+		}
+	}
+
+	private toPersisted(entry: SessionEntry): PersistedAgentSession {
+		return {
+			session: {
+				...entry.session,
+			},
+			messages: [
+				...entry.messages,
+			],
+			history: [
+				...entry.history,
+			],
+		};
+	}
+
+	/** Serialize persistence per session so rapid durable events never race. */
+	private persistEntry(entry: SessionEntry): Promise<void> {
+		const store = this.sessionStore;
+		if (!store) {
+			return Promise.resolve();
+		}
+		const sessionId = entry.session.sessionId;
+		const snapshot = this.toPersisted(entry);
+		const prev = this.persistQueues.get(sessionId) ?? Promise.resolve();
+		const next = prev
+			.catch(() => undefined)
+			.then(async () => {
+				if (!this.sessions.has(sessionId)) {
+					return;
+				}
+				await store.save(snapshot);
+			})
+			.catch((error: unknown) => {
+				this.logger.error("Failed to persist agent session", error);
+			});
+		this.persistQueues.set(sessionId, next);
+		return next;
+	}
+
+	private deletePersisted(sessionId: string): Promise<void> {
+		const store = this.sessionStore;
+		if (!store) {
+			return Promise.resolve();
+		}
+		const prev = this.persistQueues.get(sessionId) ?? Promise.resolve();
+		const next = prev
+			.catch(() => undefined)
+			.then(async () => {
+				await store.delete(sessionId);
+			})
+			.catch((error: unknown) => {
+				this.logger.error("Failed to delete persisted agent session", error);
+			})
+			.finally(() => {
+				if (this.persistQueues.get(sessionId) === next) {
+					this.persistQueues.delete(sessionId);
+				}
+			});
+		this.persistQueues.set(sessionId, next);
+		return next;
 	}
 
 	createSession = async (
 		params?: AgentCreateSessionParams,
 	): Promise<AgentSession> => {
+		await this.ensureHydrated();
 		const now = Date.now();
 		const session: AgentSession = {
 			sessionId: crypto.randomUUID(),
@@ -107,17 +241,19 @@ export class BrowserAgentUseCase implements BrowserAgentInputPort {
 			createdAt: now,
 			updatedAt: now,
 		};
-		this.sessions.set(session.sessionId, {
+		const entry: SessionEntry = {
 			session,
 			messages: [],
 			history: [],
-		});
+		};
+		this.sessions.set(session.sessionId, entry);
 		this.emit({
 			type: "session-created",
 			sessionId: session.sessionId,
 			at: now,
 			session,
 		});
+		await this.persistEntry(entry);
 		this.logger.info("session created", {
 			sessionId: session.sessionId,
 		});
@@ -125,10 +261,12 @@ export class BrowserAgentUseCase implements BrowserAgentInputPort {
 	};
 
 	endSession = async (sessionId: string): Promise<void> => {
+		await this.ensureHydrated();
 		const entry = this.sessions.get(sessionId);
 		if (!entry) return;
 		entry.abortController?.abort();
 		this.sessions.delete(sessionId);
+		await this.deletePersisted(sessionId);
 		this.emit({
 			type: "session-ended",
 			sessionId,
@@ -137,6 +275,7 @@ export class BrowserAgentUseCase implements BrowserAgentInputPort {
 	};
 
 	sendMessage = async (params: AgentSendMessageParams): Promise<void> => {
+		await this.ensureHydrated();
 		const { sessionId, message } = params;
 		const entry = this.sessions.get(sessionId);
 		if (!entry) {
@@ -144,6 +283,15 @@ export class BrowserAgentUseCase implements BrowserAgentInputPort {
 		}
 		const turnId = `${sessionId}:${Date.now()}`;
 		const now = Date.now();
+		if (!entry.session.title) {
+			const derivedTitle = deriveSessionTitle(message.content);
+			if (derivedTitle) {
+				entry.session = {
+					...entry.session,
+					title: derivedTitle,
+				};
+			}
+		}
 		entry.messages.push({
 			role: "user",
 			content: message.content,
@@ -325,6 +473,7 @@ export class BrowserAgentUseCase implements BrowserAgentInputPort {
 	}
 
 	cancel = async (sessionId: string): Promise<void> => {
+		await this.ensureHydrated();
 		const entry = this.sessions.get(sessionId);
 		if (!entry) return;
 		entry.abortController?.abort();
@@ -333,16 +482,19 @@ export class BrowserAgentUseCase implements BrowserAgentInputPort {
 	};
 
 	getSession = async (sessionId: string): Promise<AgentSession | undefined> => {
+		await this.ensureHydrated();
 		return this.sessions.get(sessionId)?.session;
 	};
 
 	listSessions = async (): Promise<AgentSession[]> => {
+		await this.ensureHydrated();
 		return [
 			...this.sessions.values(),
 		].map((entry) => entry.session);
 	};
 
 	getHistory = async (sessionId: string): Promise<AgentProgressEvent[]> => {
+		await this.ensureHydrated();
 		return [
 			...(this.sessions.get(sessionId)?.history ?? []),
 		];
@@ -371,12 +523,16 @@ export class BrowserAgentUseCase implements BrowserAgentInputPort {
 	}
 
 	/**
-	 * Fan a durable event out to listeners AND append it to that session's
-	 * replayable history.
+	 * Fan a durable event out to listeners, append it to that session's
+	 * replayable history, and schedule persistence when a store is bound.
 	 */
 	private emit(event: AgentProgressEvent): void {
 		if (DURABLE_EVENT_TYPES.has(event.type)) {
-			this.sessions.get(event.sessionId)?.history.push(event);
+			const entry = this.sessions.get(event.sessionId);
+			if (entry) {
+				entry.history.push(event);
+				void this.persistEntry(entry);
+			}
 		}
 		this.fanOut(event);
 	}

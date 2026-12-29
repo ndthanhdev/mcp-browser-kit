@@ -91,6 +91,9 @@
 			"path": "./packages/extension-driven-server-channel-provider"
 		},
 		{
+			"path": "./packages/extension-driven-session-store"
+		},
+		{
 			"path": "./packages/extension-driving-agent-rpc"
 		},
 		{

@@ -9,6 +9,7 @@ import { DrivenBrowserStateSource } from "@mcp-browser-kit/extension-driven-brow
 import { DrivenBrowserDriverM2 } from "@mcp-browser-kit/extension-driven-browser-driver/m2";
 import { DrivenBrowserDriverM3 } from "@mcp-browser-kit/extension-driven-browser-driver/m3";
 import { DrivenLlmProvider } from "@mcp-browser-kit/extension-driven-llm-provider";
+import { DrivenAgentSessionStore } from "@mcp-browser-kit/extension-driven-session-store";
 import { ExtensionDrivingAgentRpc } from "@mcp-browser-kit/extension-driving-agent-rpc";
 
 /**
@@ -35,6 +36,7 @@ export const composeAgentContainer = (manifestVersion: 2 | 3) => {
 	DrivenBrowserStateSource.setupContainer(container);
 
 	DrivenLlmProvider.setupContainer(container);
+	DrivenAgentSessionStore.setupContainer(container);
 	ExtensionDrivingAgentRpc.setupContainer(container);
 
 	return container;

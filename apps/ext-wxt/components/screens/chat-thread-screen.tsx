@@ -1,6 +1,6 @@
 import type { AgentSession } from "@mcp-browser-kit/core-extension";
+import DashboardIcon from "@mui/icons-material/Dashboard";
 import ForumIcon from "@mui/icons-material/Forum";
-import SettingsIcon from "@mui/icons-material/Settings";
 import Alert from "@mui/material/Alert";
 import AppBar from "@mui/material/AppBar";
 import Box from "@mui/material/Box";
@@ -20,8 +20,8 @@ export interface ChatThreadScreenProps {
 	draft: string;
 	/** Anchor target for the chats button. */
 	chatsHref: string;
-	/** Anchor target for the settings button. */
-	settingsHref: string;
+	/** Opens the full-tab Dashboard web page. */
+	onOpenDashboard: () => void;
 	onDraftChange: (draft: string) => void;
 	onSend: () => void;
 	onStop: () => void;
@@ -37,7 +37,7 @@ export const ChatThreadScreen = ({
 	expandedToolIds,
 	draft,
 	chatsHref,
-	settingsHref,
+	onOpenDashboard,
 	onDraftChange,
 	onSend,
 	onStop,
@@ -71,15 +71,14 @@ export const ChatThreadScreen = ({
 				>
 					{session.title ?? "New chat"}
 				</Typography>
-				<Tooltip title="Settings">
+				<Tooltip title="Dashboard">
 					<IconButton
 						edge="end"
 						color="inherit"
-						component="a"
-						href={settingsHref}
-						aria-label="Settings"
+						aria-label="Dashboard"
+						onClick={onOpenDashboard}
 					>
-						<SettingsIcon />
+						<DashboardIcon />
 					</IconButton>
 				</Tooltip>
 			</Toolbar>

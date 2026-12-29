@@ -79,6 +79,7 @@ const workspacePackages = [
 	"driven-logger-factory",
 	"extension-driven-browser-driver",
 	"extension-driven-llm-provider",
+	"extension-driven-session-store",
 	"extension-driving-agent-rpc",
 	"helper-extension-keep-alive",
 	"helper-extension-tab-lifecycle",

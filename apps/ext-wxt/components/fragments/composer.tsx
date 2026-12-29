@@ -2,8 +2,7 @@ import SendIcon from "@mui/icons-material/Send";
 import StopIcon from "@mui/icons-material/Stop";
 import Box from "@mui/material/Box";
 import IconButton from "@mui/material/IconButton";
-import Stack from "@mui/material/Stack";
-import TextField from "@mui/material/TextField";
+import InputBase from "@mui/material/InputBase";
 
 export interface ComposerProps {
 	/** A turn is in flight: the composer offers Stop instead of Send. */
@@ -17,7 +16,7 @@ export interface ComposerProps {
 	disabled?: boolean;
 }
 
-/** Bottom-pinned input for the open thread. */
+/** Bottom-pinned pill composer with embedded send/stop action for the open thread. */
 export const Composer = ({
 	running,
 	draft,
@@ -31,27 +30,47 @@ export const Composer = ({
 	return (
 		<Box
 			sx={{
-				p: 1,
-				borderTop: 1,
-				borderColor: "divider",
-				bgcolor: "background.paper",
+				px: 1.5,
+				py: 1.25,
 			}}
 		>
-			<Stack
-				direction="row"
-				spacing={1}
-				sx={{
+			<Box
+				sx={(theme) => ({
+					display: "flex",
 					alignItems: "flex-end",
-				}}
+					gap: 0.75,
+					pl: 2,
+					pr: 0.75,
+					py: 0.75,
+					borderRadius: "24px",
+					border: 1,
+					borderColor: "divider",
+					bgcolor: "background.paper",
+					transition: theme.transitions.create(
+						[
+							"border-color",
+							"box-shadow",
+						],
+						{
+							duration: theme.transitions.duration.shortest,
+						},
+					),
+					"&:focus-within": {
+						borderColor: "primary.main",
+						boxShadow: `0 0 0 1px ${theme.vars?.palette.primary.main ?? theme.palette.primary.main}`,
+					},
+				})}
 			>
-				<TextField
+				<InputBase
 					fullWidth
 					multiline
 					maxRows={6}
-					size="small"
 					value={draft}
 					placeholder={running ? "Agent is working…" : "Message the agent"}
 					disabled={running || disabled}
+					inputProps={{
+						"aria-label": "Message the agent",
+					}}
 					onChange={(event) => onDraftChange(event.target.value)}
 					onKeyDown={(event) => {
 						if (event.key === "Enter" && !event.shiftKey) {
@@ -61,22 +80,63 @@ export const Composer = ({
 							}
 						}
 					}}
+					sx={{
+						py: 0.5,
+						fontSize: "0.9375rem",
+						lineHeight: 1.5,
+					}}
 				/>
 				{running ? (
-					<IconButton color="error" aria-label="Stop" onClick={onStop}>
-						<StopIcon />
+					<IconButton
+						size="small"
+						aria-label="Stop"
+						onClick={onStop}
+						sx={{
+							width: 34,
+							height: 34,
+							flexShrink: 0,
+							bgcolor: "error.main",
+							color: "error.contrastText",
+							"&:hover": {
+								bgcolor: "error.dark",
+							},
+						}}
+					>
+						<StopIcon
+							sx={{
+								fontSize: 18,
+							}}
+						/>
 					</IconButton>
 				) : (
 					<IconButton
-						color="primary"
+						size="small"
 						disabled={!canSend}
 						aria-label="Send"
 						onClick={onSend}
+						sx={{
+							width: 34,
+							height: 34,
+							flexShrink: 0,
+							bgcolor: "primary.main",
+							color: "primary.contrastText",
+							"&:hover": {
+								bgcolor: "primary.dark",
+							},
+							"&.Mui-disabled": {
+								bgcolor: "action.disabledBackground",
+								color: "action.disabled",
+							},
+						}}
 					>
-						<SendIcon />
+						<SendIcon
+							sx={{
+								fontSize: 18,
+							}}
+						/>
 					</IconButton>
 				)}
-			</Stack>
+			</Box>
 		</Box>
 	);
 };

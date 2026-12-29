@@ -6,6 +6,7 @@ import { EmptyState } from "@/components/elements/empty-state";
 import { ChatThreadScreen } from "@/components/screens/chat-thread-screen";
 import { useAgentSessions, useAgentThread } from "@/hooks/use-agent";
 import { hrefs } from "@/routes/paths";
+import { openDashboard } from "@/utils/open-dashboard";
 
 /**
  * One chat thread. Serves both `/` (opening the newest session, creating one if
@@ -59,7 +60,7 @@ export const ChatPage = () => {
 			<EmptyState
 				icon={<ChatIcon fontSize="inherit" />}
 				title="This chat is no longer available"
-				description="The extension's background worker restarts when idle, which clears in-memory sessions."
+				description="It may have been deleted."
 				action={
 					<Button
 						size="small"
@@ -87,7 +88,9 @@ export const ChatPage = () => {
 			expandedToolIds={[]}
 			draft={draft}
 			chatsHref={hrefs.chats}
-			settingsHref={hrefs.settings}
+			onOpenDashboard={() => {
+				void openDashboard();
+			}}
 			error={error}
 			onDraftChange={setDraft}
 			onSend={() => {

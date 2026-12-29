@@ -3151,6 +3151,14 @@ __metadata:
   languageName: unknown
   linkType: soft
 
+"@mcp-browser-kit/extension-driven-session-store@workspace:packages/extension-driven-session-store":
+  version: 0.0.0-use.local
+  resolution: "@mcp-browser-kit/extension-driven-session-store@workspace:packages/extension-driven-session-store"
+  dependencies:
+    vitest: "npm:^4.1.12"
+  languageName: unknown
+  linkType: soft
+
 "@mcp-browser-kit/extension-driving-agent-rpc@workspace:packages/extension-driving-agent-rpc":
   version: 0.0.0-use.local
   resolution: "@mcp-browser-kit/extension-driving-agent-rpc@workspace:packages/extension-driving-agent-rpc"
