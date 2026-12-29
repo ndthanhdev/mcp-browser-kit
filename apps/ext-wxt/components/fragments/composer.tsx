@@ -82,8 +82,8 @@ export const Composer = ({
 					}}
 					sx={{
 						py: 0.5,
-						fontSize: "0.9375rem",
-						lineHeight: 1.5,
+						fontSize: "1rem",
+						lineHeight: 1.55,
 					}}
 				/>
 				{running ? (

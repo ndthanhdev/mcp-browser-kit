@@ -79,6 +79,15 @@ In chat transcripts across the Dashboard and sidepanel, user messages SHALL rend
 - **THEN** user messages appear inside right-aligned filled bubbles
 - **AND** assistant responses render as unboxed markdown prose across the full width of the chat column
 
+### Requirement: App uses a larger Gemini-style typography scale
+
+The shared theme (`MbkThemeProvider`) and Dashboard components SHALL use a readable Gemini-inspired typography scale with `16px` (`1rem`) chat prose (`lineHeight: 1.65`), `16px` composer input and sidebar labels, hierarchical markdown headings, and proportionally scaled captions and buttons.
+
+#### Scenario: Chat messages and UI controls use the enlarged readable scale
+- **GIVEN** the Dashboard or sidepanel is rendered inside `MbkThemeProvider`
+- **WHEN** the user views chat messages, sidebar navigation, and the composer
+- **THEN** chat prose, composer input, and sidebar items render at `16px` (`1rem`) with generous line height and clear markdown heading hierarchy
+
 ### Requirement: Dashboard provides interactive Chat History
 
 The Dashboard web page SHALL display persisted chat history in its left sidebar (separated from the main pane by surface contrast without a vertical divider, sorted newest first, supporting creating a new chat and deleting a thread via a hover-revealed 3-dots overflow menu with confirmation) and render the selected session in a headerless single-pane chat view (`#/chats` and `#/chats/:sessionId`) whose transcript and composer are centered within a readable column width.

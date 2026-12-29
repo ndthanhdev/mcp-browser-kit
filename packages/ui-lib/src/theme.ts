@@ -151,6 +151,30 @@ export const createMbkTheme = (motionPreference: MotionPreference) => {
 		},
 		typography: {
 			fontFamily: "Inter, system-ui, Avenir, Helvetica, Arial, sans-serif",
+			fontSize: 16,
+			body1: {
+				fontSize: "1.0625rem",
+				lineHeight: 1.6,
+			},
+			body2: {
+				fontSize: "1rem",
+				lineHeight: 1.65,
+			},
+			subtitle1: {
+				fontSize: "1.0625rem",
+				lineHeight: 1.5,
+			},
+			subtitle2: {
+				fontSize: "0.95rem",
+				lineHeight: 1.5,
+			},
+			caption: {
+				fontSize: "0.8125rem",
+				lineHeight: 1.5,
+			},
+			button: {
+				fontSize: "0.9375rem",
+			},
 		},
 		components: {
 			// biome-ignore lint/style/useNamingConvention: MUI's component key.

@@ -35,7 +35,7 @@ export interface DashboardShellProps {
 	children: ReactNode;
 }
 
-const EXPANDED_SIDEBAR_WIDTH = 272;
+const EXPANDED_SIDEBAR_WIDTH = 296;
 const COLLAPSED_SIDEBAR_WIDTH = 56;
 
 const BRAND_ICON_SX = {
@@ -47,7 +47,7 @@ const ACTION_ICON_SX = {
 } as const;
 
 const SIDEBAR_LABEL_SX = {
-	fontSize: "0.9375rem",
+	fontSize: "1rem",
 } as const;
 
 const SETTINGS_FOOTER_SHADOW_SX = (theme: {
@@ -285,7 +285,7 @@ export const DashboardShell = ({
 							direction="row"
 							spacing={0.5}
 							sx={{
-								px: 1,
+								px: 1.5,
 								py: 1,
 								alignItems: "center",
 							}}
@@ -298,7 +298,7 @@ export const DashboardShell = ({
 									display: "flex",
 									alignItems: "center",
 									gap: 1,
-									px: 1,
+									px: 1.5,
 									py: 0.5,
 									minWidth: 0,
 									flexGrow: 1,
@@ -321,7 +321,7 @@ export const DashboardShell = ({
 									noWrap
 									sx={{
 										fontWeight: 600,
-										fontSize: "0.95rem",
+										fontSize: "1.0625rem",
 									}}
 								>
 									MCP Browser Kit
@@ -351,7 +351,7 @@ export const DashboardShell = ({
 
 						<Box
 							sx={{
-								px: 1,
+								px: 1.5,
 								pb: 2,
 							}}
 						>
@@ -359,7 +359,7 @@ export const DashboardShell = ({
 								dense
 								onClick={onNewConversation}
 								sx={{
-									px: 1,
+									px: 1.5,
 									borderRadius: 1,
 									justifyContent: "flex-start",
 								}}
@@ -387,7 +387,7 @@ export const DashboardShell = ({
 								href={moreHref}
 								selected={activeSection === "more"}
 								sx={{
-									px: 1,
+									px: 1.5,
 									borderRadius: 1,
 									justifyContent: "flex-start",
 								}}
@@ -414,7 +414,7 @@ export const DashboardShell = ({
 						<Typography
 							variant="body2"
 							sx={{
-								px: 2,
+								px: 3,
 								pb: 0.75,
 								color: "text.disabled",
 								fontWeight: 600,
@@ -435,7 +435,7 @@ export const DashboardShell = ({
 							{sortedSessions.length === 0 ? (
 								<Box
 									sx={{
-										px: 2,
+										px: 3,
 										py: 3,
 										textAlign: "center",
 									}}
@@ -449,6 +449,9 @@ export const DashboardShell = ({
 									dense
 									disablePadding
 									sx={{
+										"& .MuiListItemButton-root": {
+											pl: 3,
+										},
 										"& .MuiListItemText-primary": SIDEBAR_LABEL_SX,
 									}}
 								>
@@ -472,7 +475,8 @@ export const DashboardShell = ({
 							dense
 							sx={(theme) => ({
 								...SETTINGS_FOOTER_SHADOW_SX(theme),
-								p: 1,
+								px: 1.5,
+								py: 1,
 							})}
 						>
 							<ListItemButton
@@ -480,7 +484,7 @@ export const DashboardShell = ({
 								href={settingsHref}
 								selected={activeSection === "settings"}
 								sx={{
-									px: 1,
+									px: 1.5,
 									borderRadius: 1,
 									justifyContent: "flex-start",
 								}}

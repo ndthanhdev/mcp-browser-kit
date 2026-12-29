@@ -3,7 +3,7 @@ import type {
 	AgentSessionStatus,
 } from "@mcp-browser-kit/core-extension";
 import DeleteOutlinedIcon from "@mui/icons-material/DeleteOutlined";
-import MoreHorizIcon from "@mui/icons-material/MoreHoriz";
+import MoreVertIcon from "@mui/icons-material/MoreVert";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
 import Dialog from "@mui/material/Dialog";
@@ -90,7 +90,7 @@ export const SessionListItem = ({
 									setAnchorEl(event.currentTarget);
 								}}
 							>
-								<MoreHorizIcon fontSize="small" />
+								<MoreVertIcon fontSize="small" />
 							</IconButton>
 						</Tooltip>
 					) : undefined
