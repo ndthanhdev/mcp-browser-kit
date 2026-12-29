@@ -35,7 +35,7 @@ export interface DashboardShellProps {
 	children: ReactNode;
 }
 
-const EXPANDED_SIDEBAR_WIDTH = 296;
+const EXPANDED_SIDEBAR_WIDTH = 308;
 const COLLAPSED_SIDEBAR_WIDTH = 56;
 
 const BRAND_ICON_SX = {
@@ -285,7 +285,8 @@ export const DashboardShell = ({
 							direction="row"
 							spacing={0.5}
 							sx={{
-								px: 1.5,
+								pl: 3,
+								pr: 1.5,
 								py: 1,
 								alignItems: "center",
 							}}
@@ -351,7 +352,8 @@ export const DashboardShell = ({
 
 						<Box
 							sx={{
-								px: 1.5,
+								pl: 3,
+								pr: 1.5,
 								pb: 2,
 							}}
 						>
@@ -414,7 +416,8 @@ export const DashboardShell = ({
 						<Typography
 							variant="body2"
 							sx={{
-								px: 3,
+								pl: 4.5,
+								pr: 2,
 								pb: 0.75,
 								color: "text.disabled",
 								fontWeight: 600,
@@ -435,7 +438,8 @@ export const DashboardShell = ({
 							{sortedSessions.length === 0 ? (
 								<Box
 									sx={{
-										px: 3,
+										pl: 4.5,
+										pr: 2,
 										py: 3,
 										textAlign: "center",
 									}}
@@ -450,7 +454,7 @@ export const DashboardShell = ({
 									disablePadding
 									sx={{
 										"& .MuiListItemButton-root": {
-											pl: 3,
+											pl: 4.5,
 										},
 										"& .MuiListItemText-primary": SIDEBAR_LABEL_SX,
 									}}
@@ -475,7 +479,8 @@ export const DashboardShell = ({
 							dense
 							sx={(theme) => ({
 								...SETTINGS_FOOTER_SHADOW_SX(theme),
-								px: 1.5,
+								pl: 3,
+								pr: 1.5,
 								py: 1,
 							})}
 						>
