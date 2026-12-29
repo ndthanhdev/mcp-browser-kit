@@ -67,11 +67,22 @@ export const useAgentSessions = () => {
 		refresh,
 	]);
 
+	const deleteSession = useCallback(
+		async (sessionId: string) => {
+			await client.endSession(sessionId);
+			await refresh();
+		},
+		[
+			refresh,
+		],
+	);
+
 	return {
 		/** `undefined` until the first read completes. */
 		sessions,
 		error,
 		createSession,
+		deleteSession,
 		refresh,
 	};
 };
@@ -86,6 +97,9 @@ export const useAgentThread = (sessionId: string | undefined) => {
 	const hydrate = useCallback(async () => {
 		if (!sessionId) {
 			// Nothing to hydrate at `/`, but this still counts as settled.
+			setSession(undefined);
+			setThread(emptyThread());
+			setError(undefined);
 			setHydrated(true);
 			return;
 		}
@@ -124,6 +138,10 @@ export const useAgentThread = (sessionId: string | undefined) => {
 			}
 			if (event.type === "session-updated") {
 				setSession(event.session);
+				return;
+			}
+			if (event.type === "session-ended") {
+				setSession(undefined);
 				return;
 			}
 			setThread((current) => applyAgentEvent(current, event));

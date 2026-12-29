@@ -55,15 +55,33 @@ export const MarkdownContent = ({
 				},
 			}),
 			"& p, & ul, & ol, & pre, & blockquote, & table": {
-				my: 1,
+				my: 1.25,
 			},
 			"& ul, & ol": {
 				pl: 2.5,
 			},
 			"& li + li": {
-				mt: 0.25,
+				mt: 0.375,
 			},
-			"& h1, & h2, & h3, & h4, & h5, & h6": {
+			"& h1": {
+				fontSize: "1.35em",
+				fontWeight: 600,
+				lineHeight: 1.35,
+				my: 1.25,
+			},
+			"& h2": {
+				fontSize: "1.2em",
+				fontWeight: 600,
+				lineHeight: 1.4,
+				my: 1.15,
+			},
+			"& h3": {
+				fontSize: "1.08em",
+				fontWeight: 600,
+				lineHeight: 1.45,
+				my: 1,
+			},
+			"& h4, & h5, & h6": {
 				fontSize: "1em",
 				fontWeight: 600,
 				my: 1,
@@ -76,10 +94,10 @@ export const MarkdownContent = ({
 				bgcolor: "action.hover",
 			},
 			"& pre": {
-				p: 1,
-				borderRadius: 1,
+				p: 1.5,
+				borderRadius: 1.5,
 				overflowX: "auto",
-				bgcolor: "background.default",
+				bgcolor: "brand.surfaceElevated",
 			},
 			"& pre code": {
 				p: 0,

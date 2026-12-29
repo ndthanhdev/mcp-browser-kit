@@ -3,6 +3,7 @@ import { ThemeProvider } from "@mui/material/styles";
 import useMediaQuery from "@mui/material/useMediaQuery";
 import type { ReactNode } from "react";
 import { createMbkTheme } from "./theme";
+import { useScrollActivity } from "./use-scroll-activity";
 
 const themes = {
 	default: createMbkTheme("default"),
@@ -26,6 +27,7 @@ export const MbkThemeProvider = ({ children }: { children: ReactNode }) => {
 	const reducedMotion = useMediaQuery("(prefers-reduced-motion: reduce)", {
 		noSsr: true,
 	});
+	useScrollActivity();
 
 	return (
 		<ThemeProvider

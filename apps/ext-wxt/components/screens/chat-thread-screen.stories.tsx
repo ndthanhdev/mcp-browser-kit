@@ -22,7 +22,7 @@ const meta = {
 		expandedToolIds: [],
 		draft: "",
 		chatsHref: "#",
-		settingsHref: "#",
+		onOpenDashboard: fn(),
 		onDraftChange: fn(),
 		onSend: fn(),
 		onStop: fn(),

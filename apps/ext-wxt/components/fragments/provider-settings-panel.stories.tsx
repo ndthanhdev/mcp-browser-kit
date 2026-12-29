@@ -1,21 +1,26 @@
 import type { ModelListResult } from "@mcp-browser-kit/extension-driven-llm-provider";
+import Box from "@mui/material/Box";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { fn } from "storybook/test";
-import {
-	connectionsFixture,
-	modelsFixture,
-	sidepanelFrame,
-} from "@/components/story-fixtures";
-import { SettingsScreen } from "./settings-screen";
+import { connectionsFixture, modelsFixture } from "@/components/story-fixtures";
+import { ProviderSettingsPanel } from "./provider-settings-panel";
 
 const meta = {
-	title: "ext-wxt/screens/SettingsScreen",
-	component: SettingsScreen,
+	title: "ext-wxt/fragments/ProviderSettingsPanel",
+	component: ProviderSettingsPanel,
 	decorators: [
-		sidepanelFrame,
+		(Story) => (
+			<Box
+				sx={{
+					maxWidth: 680,
+					p: 2,
+				}}
+			>
+				<Story />
+			</Box>
+		),
 	],
 	args: {
-		backHref: "#",
 		connections: connectionsFixture,
 		models: modelsFixture,
 		modelsLoading: false,
@@ -32,13 +37,12 @@ const meta = {
 		onSaveConnection: fn(),
 		onDeleteConnection: fn(),
 	},
-} satisfies Meta<typeof SettingsScreen>;
+} satisfies Meta<typeof ProviderSettingsPanel>;
 
 export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** First run: no connections, so no model can be picked yet. */
 export const FirstRun: Story = {
 	args: {
 		connections: [],
@@ -49,15 +53,6 @@ export const FirstRun: Story = {
 
 export const Configured: Story = {};
 
-/** Models are still being discovered from each connection. */
-export const LoadingModels: Story = {
-	args: {
-		models: [],
-		modelsLoading: true,
-	},
-};
-
-/** Edit swaps a connection row for its form, inline. */
 export const EditingConnection: Story = {
 	play: async ({ canvas, userEvent }) => {
 		const [firstEdit] = canvas.getAllByRole("button", {

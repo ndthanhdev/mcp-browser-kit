@@ -31,6 +31,13 @@ export const WithDraft: Story = {
 	},
 };
 
+export const Multiline: Story = {
+	args: {
+		draft:
+			"1. Open the pricing page.\n2. Compare the starter and pro tiers.\n3. Summarise the differences in a short table.",
+	},
+};
+
 /** A turn is in flight, so Stop replaces Send. */
 export const Running: Story = {
 	args: {

@@ -6,40 +6,54 @@ import { MarkdownContent } from "@/components/elements/markdown-content";
 export interface MessageBubbleProps {
 	content: string;
 	/**
-	 * Right-aligned, filled, and shown verbatim when true; left-aligned,
-	 * outlined, and rendered as Markdown when not.
+	 * Right-aligned, filled bubble shown verbatim when true; unboxed full-width
+	 * Markdown prose on the canvas when false.
 	 */
 	fromUser: boolean;
 	/** Marks assistant text that is still arriving. */
 	streaming?: boolean;
 }
 
-/** A single chat bubble. */
+/** A single chat message (bubble for the user, unboxed prose for the agent). */
 export const MessageBubble = ({
 	content,
 	fromUser,
 	streaming,
-}: MessageBubbleProps) => (
-	<Box
-		sx={{
-			display: "flex",
-			justifyContent: fromUser ? "flex-end" : "flex-start",
-		}}
-	>
-		<Paper
-			variant={fromUser ? "elevation" : "outlined"}
-			elevation={fromUser ? 0 : undefined}
+}: MessageBubbleProps) => {
+	if (!fromUser) {
+		return (
+			<Box
+				sx={{
+					width: "100%",
+					minWidth: 0,
+					py: 0.5,
+					color: "text.primary",
+				}}
+			>
+				<MarkdownContent content={content} streaming={streaming} />
+			</Box>
+		);
+	}
+
+	return (
+		<Box
 			sx={{
-				maxWidth: "85%",
-				minWidth: 0,
-				px: 1.5,
-				py: 1,
-				borderRadius: 2,
-				bgcolor: fromUser ? "primary.main" : "brand.surfaceElevated",
-				color: fromUser ? "primary.contrastText" : "text.primary",
+				display: "flex",
+				justifyContent: "flex-end",
 			}}
 		>
-			{fromUser ? (
+			<Paper
+				elevation={0}
+				sx={{
+					maxWidth: "85%",
+					minWidth: 0,
+					px: 1.75,
+					py: 1,
+					borderRadius: 3,
+					bgcolor: "primary.main",
+					color: "primary.contrastText",
+				}}
+			>
 				<Typography
 					variant="body2"
 					sx={{
@@ -49,9 +63,7 @@ export const MessageBubble = ({
 				>
 					{content}
 				</Typography>
-			) : (
-				<MarkdownContent content={content} streaming={streaming} />
-			)}
-		</Paper>
-	</Box>
-);
+			</Paper>
+		</Box>
+	);
+};

@@ -24,6 +24,12 @@
 			"@mcp-browser-kit/extension-driven-llm-provider/*": [
 				"../../packages/extension-driven-llm-provider/src/*"
 			],
+			"@mcp-browser-kit/extension-driven-session-store": [
+				"../../packages/extension-driven-session-store/src/index.ts"
+			],
+			"@mcp-browser-kit/extension-driven-session-store/*": [
+				"../../packages/extension-driven-session-store/src/*"
+			],
 			"@mcp-browser-kit/extension-driving-agent-rpc": [
 				"../../packages/extension-driving-agent-rpc/src/index.ts"
 			],
@@ -116,6 +122,9 @@
 		},
 		{
 			"path": "../../packages/extension-driven-llm-provider"
+		},
+		{
+			"path": "../../packages/extension-driven-session-store"
 		},
 		{
 			"path": "../../packages/extension-driving-agent-rpc"

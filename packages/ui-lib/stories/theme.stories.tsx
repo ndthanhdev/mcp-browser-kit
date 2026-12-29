@@ -307,3 +307,67 @@ export const Transitions: Story = {
 		);
 	},
 };
+
+const sampleLines = Array.from(
+	{
+		length: 20,
+	},
+	(_, index) => `Scrollable item ${index + 1}`,
+);
+
+/** App-wide thin, auto-hiding scrollbars: hidden at rest, revealed on hover or scroll. */
+export const Scrollbars: Story = {
+	render: () => (
+		<Row>
+			<Section title="Vertical scroll">
+				<Box
+					sx={{
+						width: 260,
+						height: 200,
+						overflowY: "auto",
+						p: 1.5,
+						border: 1,
+						borderColor: "divider",
+						borderRadius: 1,
+						bgcolor: "background.paper",
+					}}
+				>
+					<Stack spacing={1}>
+						{sampleLines.map((line) => (
+							<Typography key={line} variant="body2">
+								{line}
+							</Typography>
+						))}
+					</Stack>
+				</Box>
+			</Section>
+			<Section title="Horizontal + vertical scroll">
+				<Box
+					sx={{
+						width: 260,
+						height: 200,
+						overflow: "auto",
+						p: 1.5,
+						border: 1,
+						borderColor: "divider",
+						borderRadius: 1,
+						bgcolor: "background.paper",
+					}}
+				>
+					<Stack
+						spacing={1}
+						sx={{
+							width: 480,
+						}}
+					>
+						{sampleLines.map((line) => (
+							<Typography key={line} variant="body2" noWrap>
+								{`${line} — wide content to demonstrate horizontal auto-hiding scrollbar`}
+							</Typography>
+						))}
+					</Stack>
+				</Box>
+			</Section>
+		</Row>
+	),
+};

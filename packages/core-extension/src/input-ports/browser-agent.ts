@@ -19,9 +19,9 @@ export type AgentUnsubscribe = () => void;
  * `AgentRpcController` in `@mcp-browser-kit/extension-driving-agent-rpc`.
  *
  * A *single* agent owns *many* sessions, each with its own transcript.
- * Sessions live in memory in the MV3 service worker, so a session id does not
- * survive a worker restart: callers must handle `getSession` returning
- * `undefined`.
+ * When an {@link import("../output-ports").AgentSessionStoreOutputPort} is
+ * bound, sessions persist across background worker restarts; callers should
+ * still handle `getSession` returning `undefined` for deleted or unknown ids.
  */
 export interface BrowserAgentInputPort {
 	// --- Session lifecycle ---

@@ -40,6 +40,24 @@ export const sidepanelFrame: Decorator = (Story) => (
 	</Box>
 );
 
+/** A full-tab dashboard-sized shell, matching `routes/dashboard-layout.tsx`. */
+export const dashboardFrame: Decorator = (Story) => (
+	<Box
+		sx={{
+			width: 1024,
+			height: 680,
+			display: "flex",
+			flexDirection: "column",
+			overflow: "hidden",
+			border: 1,
+			borderColor: "divider",
+			bgcolor: "background.default",
+		}}
+	>
+		<Story />
+	</Box>
+);
+
 export const sessionFixture = (
 	overrides: Partial<AgentSession> = {},
 ): AgentSession => ({
