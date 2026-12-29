@@ -32,6 +32,9 @@ x-dev: &dev
     # by absolute path; mount it there so git (and moon) work in the
     # container. `moon run scripts:compose-up` sets GIT_COMMON_DIR.
     - ${GIT_COMMON_DIR:-../../.git}:${GIT_COMMON_DIR:-/workspace/.git}
+    # Share the host's cached moon plugins/home so recreated containers don't
+    # re-fetch WASM toolchains from ghcr.io on every start.
+    - ${MOON_HOME_DIR:-~/.moon}:/home/dev/.moon
     - yarn_cache:/home/dev/.yarn/berry
 
 # The services share the checkout's node_modules, so only `install` runs

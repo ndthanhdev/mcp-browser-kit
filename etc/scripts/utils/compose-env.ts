@@ -1,4 +1,5 @@
 import "zx/globals";
+import os from "node:os";
 import path from "node:path";
 import { parseEnv } from "node:util";
 import fse from "fs-extra";
@@ -28,6 +29,9 @@ export interface ComposeEnv {
 	 */
 	// biome-ignore lint/style/useNamingConvention: environment variable read by docker compose.
 	GIT_COMMON_DIR: string;
+	/** Host moon home (~/.moon) shared with containers for cached WASM plugins. */
+	// biome-ignore lint/style/useNamingConvention: environment variable read by docker compose.
+	MOON_HOME_DIR: string;
 	// biome-ignore lint/style/useNamingConvention: environment variable read by docker compose.
 	WORKTREE: string;
 }
@@ -132,11 +136,16 @@ export const getComposeEnv = async (
 		);
 	}
 
+	const moonHomeDir = path.join(os.homedir(), ".moon");
+	await fse.ensureDir(moonHomeDir);
+
 	return {
 		// biome-ignore lint/style/useNamingConvention: environment variable read by docker compose.
 		WORKSPACE_DIR: directory,
 		// biome-ignore lint/style/useNamingConvention: environment variable read by docker compose.
 		GIT_COMMON_DIR: await getGitCommonDirectory(directory),
+		// biome-ignore lint/style/useNamingConvention: environment variable read by docker compose.
+		MOON_HOME_DIR: moonHomeDir,
 		// biome-ignore lint/style/useNamingConvention: environment variable read by docker compose.
 		WORKTREE: worktree,
 	};
