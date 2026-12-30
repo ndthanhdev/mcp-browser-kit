@@ -15,11 +15,11 @@ export interface ComposerProps {
 	onStop: () => void;
 	/** No session yet, or the agent is unreachable. */
 	disabled?: boolean;
-	/** Taller Gemini-style hero height for empty threads; smoothly contracts when active. */
-	expanded?: boolean;
+	/** Soft Gemini-style elevation shadow when centered on an empty thread. */
+	elevated?: boolean;
 }
 
-/** Pill composer with embedded send/stop action for empty and active threads. */
+/** Single-row Gemini-style pill composer with embedded send/stop action. */
 export const Composer = ({
 	running,
 	draft,
@@ -27,7 +27,7 @@ export const Composer = ({
 	onSend,
 	onStop,
 	disabled = false,
-	expanded = false,
+	elevated = false,
 }: ComposerProps) => {
 	const inputRef = useRef<HTMLTextAreaElement | HTMLInputElement>(null);
 	const canSend = !(running || disabled) && draft.trim().length > 0;
@@ -57,27 +57,24 @@ export const Composer = ({
 						theme.vars?.palette.text.primary ?? theme.palette.text.primary;
 					const primaryMain =
 						theme.vars?.palette.primary.main ?? theme.palette.primary.main;
-					const expandedShadow = `0 4px 20px color-mix(in srgb, ${textPrimary} 8%, transparent)`;
+					const elevatedShadow = `0 4px 20px color-mix(in srgb, ${textPrimary} 8%, transparent)`;
 
 					return {
 						display: "flex",
-						alignItems: "stretch",
+						alignItems: "flex-end",
 						gap: 1,
-						minHeight: expanded ? 112 : 60,
-						pl: 2.5,
-						pr: 1.25,
-						pt: expanded ? 1.75 : 1.25,
-						pb: 1.25,
-						borderRadius: "28px",
+						minHeight: 64,
+						pl: 3,
+						pr: 1.5,
+						py: 1.5,
+						borderRadius: "32px",
 						border: 1,
 						borderColor: "divider",
 						bgcolor: "background.paper",
-						boxShadow: expanded ? expandedShadow : "none",
+						boxShadow: elevated ? elevatedShadow : "none",
 						cursor: inputDisabled ? "default" : "text",
 						transition: theme.transitions.create(
 							[
-								"min-height",
-								"padding-top",
 								"border-color",
 								"box-shadow",
 							],
@@ -88,8 +85,8 @@ export const Composer = ({
 						),
 						"&:focus-within": {
 							borderColor: "primary.main",
-							boxShadow: expanded
-								? `0 0 0 1px ${primaryMain}, ${expandedShadow}`
+							boxShadow: elevated
+								? `0 0 0 1px ${primaryMain}, ${elevatedShadow}`
 								: `0 0 0 1px ${primaryMain}`,
 						},
 					};
@@ -117,7 +114,6 @@ export const Composer = ({
 					}}
 					sx={{
 						flex: 1,
-						alignSelf: "flex-start",
 						py: 0.85,
 						fontSize: "1.0625rem",
 						lineHeight: 1.55,
@@ -129,7 +125,6 @@ export const Composer = ({
 						aria-label="Stop"
 						onClick={onStop}
 						sx={{
-							alignSelf: "flex-end",
 							width: 40,
 							height: 40,
 							flexShrink: 0,
@@ -153,7 +148,6 @@ export const Composer = ({
 						aria-label="Send"
 						onClick={onSend}
 						sx={{
-							alignSelf: "flex-end",
 							width: 40,
 							height: 40,
 							flexShrink: 0,

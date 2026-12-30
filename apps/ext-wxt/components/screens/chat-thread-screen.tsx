@@ -145,7 +145,7 @@ export const ChatThreadScreen = ({
 				) : null}
 
 				<Composer
-					expanded={isEmptyThread}
+					elevated={isEmptyThread}
 					running={session?.status === "running"}
 					disabled={composerDisabled}
 					draft={draft}

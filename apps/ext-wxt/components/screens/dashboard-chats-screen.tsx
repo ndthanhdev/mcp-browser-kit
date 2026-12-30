@@ -158,7 +158,7 @@ export const DashboardChatsScreen = ({
 						) : null}
 
 						<Composer
-							expanded={isEmptyThread}
+							elevated={isEmptyThread}
 							running={activeSession?.status === "running"}
 							disabled={composerDisabled}
 							draft={draft}

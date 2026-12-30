@@ -25,10 +25,10 @@ type Story = StoryObj<typeof meta>;
 /** Send stays disabled until there is something to send. */
 export const Empty: Story = {};
 
-/** Expanded Gemini-style hero composer shown on empty threads. */
-export const Expanded: Story = {
+/** Elevated Gemini-style single-row pill shown when centered on empty threads. */
+export const Elevated: Story = {
 	args: {
-		expanded: true,
+		elevated: true,
 	},
 };
 
