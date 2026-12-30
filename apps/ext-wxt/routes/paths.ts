@@ -10,11 +10,13 @@
 
 export const routePaths = {
 	chats: "/chats",
+	newChat: "/chats/new",
 	chat: "/chats/:sessionId",
 } as const;
 
 export const hrefs = {
 	home: "#/",
 	chats: "#/chats",
+	newChat: "#/chats/new",
 	chat: (sessionId: string) => `#/chats/${sessionId}`,
 };

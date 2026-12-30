@@ -2,6 +2,19 @@
 
 MCP Browser Kit: an MCP server that lets AI assistants observe and control local browsers through a companion browser extension.
 
+## Mandatory workflow: OpenSpec
+
+**Required before writing code or standalone plans.** Any non-exempt change must go through an OpenSpec change in `openspec/` using the `openspec-*` skills:
+
+1. **Check existing specs:** Read `openspec/specs/` first to see current specified behavior.
+2. **Propose (and wait for review):** Run `openspec-propose` (or `openspec-explore` first if requirements are unclear) to create `openspec/changes/<name>/` (proposal, design, delta specs, tasks). Get user review before writing implementation code.
+   - **OpenSpec is the planning workflow.** Do not write a separate implementation plan instead of an OpenSpec change. If a harness's read-only plan mode prevents writing `openspec/changes/`, keep the harness plan brief and make `openspec-propose` + user review the first step before any code edits.
+3. **Apply:** Implement against `tasks.md` with `openspec-apply-change`, ticking tasks off as they land. If the design or scope changes, update the artifacts first with `openspec-update-change`.
+4. **Archive:** Once implemented, archive the change with `openspec-archive-change` in the same PR. `moon run scripts:openspec-validate` fails on any unarchived change.
+
+- **Requires OpenSpec:** new features, UI/UX changes, MCP tools or tool guidance, public APIs, persistence/DI/architecture changes, and new runtime or dev-tooling behavior.
+- **Exempt (only these):** bug fixes that restore already-specified behavior, pure refactors with no behavior change, dependency bumps, CI maintenance, and docs. When in doubt, use OpenSpec.
+
 ## Tech stack
 
 - **Language:** TypeScript (ESM, `target` ES2024), strict project references
@@ -48,15 +61,3 @@ moon run server:mcp-inspector
 ```
 
 CI runs via two workflows: `.github/workflows/pr-updated.yml` (PRs, `moon ci`) and `.github/workflows/workspace-updated.yml` (push to `main`/`release/*`, `moon check --all`). Both build via Dagger then run sharded e2e tests. Make them pass before considering work done.
-
-## Constraints
-
-### Spec-driven development (OpenSpec)
-
-Any change that adds or alters behavior, public APIs, or architecture must go through an OpenSpec change in `openspec/` before code is written:
-
-1. **Propose:** create the change (proposal, design, delta specs, tasks) with the `openspec-propose` skill. Get it reviewed before implementing.
-2. **Apply:** implement against `tasks.md` with the `openspec-apply-change` skill, ticking tasks off as they land. If the plan changes, update the artifacts first (`openspec-update-change`).
-3. **Archive:** once implemented, archive it with the `openspec-archive-change` skill in the same PR. `moon run scripts:openspec-validate` fails on any unarchived change.
-
-Exempt: bug fixes that restore specified behavior, refactors with no behavior change, dependency bumps, chores, CI, and docs.

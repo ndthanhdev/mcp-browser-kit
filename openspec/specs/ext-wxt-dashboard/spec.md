@@ -52,12 +52,17 @@ The Dashboard left sidebar SHALL render a header with brand icon/title and Searc
 
 ### Requirement: Dashboard More page lists Settings and Logs
 
-Clicking the **More** entry in the Dashboard left sidebar SHALL navigate to `#/more`, displaying a hub page listing **Settings** (linking to `#/settings/provider`) and **Logs** (linking to `#/logs`).
+Clicking the **More** entry in the Dashboard left sidebar SHALL navigate to `#/more`, displaying a hub page that renders **Settings** (linking to `#/settings/provider`) and **Logs** (linking to `#/logs`) as individual clickable tiles in a responsive grid. Each tile SHALL display its icon, title, and description.
 
 #### Scenario: Opening More shows Settings and Logs
 - **WHEN** the user clicks More in the Dashboard left sidebar
-- **THEN** the main pane navigates to `#/more` and displays entries for **Settings** and **Logs**
-- **AND** clicking **Settings** navigates to `#/settings/provider` and clicking **Logs** navigates to `#/logs`
+- **THEN** the main pane navigates to `#/more` and displays **Settings** and **Logs** as individual clickable tiles in a responsive grid, each showing an icon, title, and description
+- **AND** clicking the **Settings** tile navigates to `#/settings/provider` and clicking the **Logs** tile navigates to `#/logs`
+
+#### Scenario: Tile grid adapts to viewport width
+- **GIVEN** the Dashboard More page is open
+- **WHEN** the viewport is wide enough for multiple tile columns or resized narrower
+- **THEN** tiles arrange into multiple columns on wide viewports and wrap cleanly into fewer columns on narrower viewports without horizontal overflow
 
 ### Requirement: Chat composer uses a pill input with embedded action button
 
@@ -110,3 +115,78 @@ The Dashboard web page SHALL include a **Settings** section (`#/settings` redire
 - **WHEN** the user navigates to Settings on the Dashboard
 - **THEN** the Settings category sidebar lists **Provider** as the active category
 - **AND** the content pane displays Model selection, configured Connections, and the Add a connection form
+
+### Requirement: Sidepanel is hidden on this extension's own pages
+
+The WXT extension SHALL hide its sidepanel on tabs displaying this extension's own pages while keeping it available on regular pages and other extensions' pages. On Chromium, it SHALL disable the sidepanel per tab on its own pages and re-enable it when navigating away. On Firefox, where closing requires a user gesture, it SHALL close the sidebar on Dashboard click and suppress opening via the toolbar icon on its own pages.
+
+#### Scenario: Switching to or opening the Dashboard hides the sidepanel on Chromium
+- **GIVEN** the sidepanel is open on a regular web page tab in Chromium
+- **WHEN** the user opens the Dashboard or switches to a tab displaying one of this extension's own pages
+- **THEN** the sidepanel is disabled and hidden on that tab
+- **AND** switching back to the regular web page tab keeps the sidepanel available
+
+#### Scenario: Navigating an extension tab to a normal web page restores the sidepanel on Chromium
+- **GIVEN** a tab in Chromium is displaying one of this extension's own pages with the sidepanel disabled
+- **WHEN** the user navigates that same tab to a regular web page URL
+- **THEN** the sidepanel is re-enabled for that tab
+
+#### Scenario: Toolbar action click on an extension page does not open the sidepanel
+- **GIVEN** the active tab is displaying one of this extension's own pages
+- **WHEN** the user clicks the extension toolbar icon
+- **THEN** the sidepanel does not open on that tab (and on Firefox, closes if currently open)
+
+#### Scenario: Clicking Dashboard from the sidepanel closes the sidebar on Firefox
+- **GIVEN** the sidebar is open on Firefox
+- **WHEN** the user clicks the Dashboard button in the sidepanel
+- **THEN** the Dashboard tab opens or focuses and the Firefox sidebar closes
+
+#### Scenario: Other extensions' pages keep the sidepanel available
+- **GIVEN** the user is viewing a page belonging to a different browser extension
+- **WHEN** the tab is active
+- **THEN** this extension does not disable its sidepanel for that tab
+
+### Requirement: New chat creates a session lazily on first message
+
+Starting a new chat in the Dashboard or sidepanel SHALL open a blank draft composer without creating or persisting an agent session. A session SHALL be created and listed in chat history only when the user sends the first non-empty message from that draft composer.
+
+#### Scenario: Repeated clicks on New chat in the Dashboard do not create empty threads
+- **GIVEN** the Dashboard is open
+- **WHEN** the user clicks **New chat** one or more times in a row (from the expanded sidebar, collapsed icon rail, or search dialog)
+- **THEN** the main pane displays the blank chat composer at `#/chats`
+- **AND** no new empty thread is created in the sidebar or persisted to storage
+
+#### Scenario: Starting a new chat in the sidepanel does not create an empty thread
+- **GIVEN** the sidepanel is open on the chats list (`#/chats`) or opened at `#/` with no existing sessions
+- **WHEN** the user clicks **New chat** (including repeated clicks) or lands on `#/` with empty history
+- **THEN** the sidepanel displays a blank chat composer titled `"New chat"` (at `#/chats/new` when triggered explicitly)
+- **AND** no new empty session is created in the chats list or persisted to storage
+
+#### Scenario: Sending the first message from a new chat creates and opens the thread
+- **GIVEN** the user is viewing a blank new-chat composer in the Dashboard or sidepanel
+- **WHEN** the user enters a message and submits it
+- **THEN** a new session is created with that first message submitted, the view navigates to `#/chats/:sessionId`, and the thread appears in chat history with its derived title and live agent progress
+
+#### Scenario: Failed first message does not leave an empty thread
+- **GIVEN** the user is viewing a blank new-chat composer in the Dashboard or sidepanel
+- **WHEN** submitting the first message fails before the agent accepts the turn
+- **THEN** no orphaned empty session remains in chat history, the user's draft text is preserved for retry, and an error banner is displayed
+
+#### Scenario: Opening the sidepanel with existing history resumes the newest chat
+- **GIVEN** one or more persisted sessions exist
+- **WHEN** the user opens the sidepanel at `#/`
+- **THEN** the sidepanel redirects to the newest session at `#/chats/:sessionId` without creating a new session
+
+### Requirement: Empty threads vertically center the composer in Gemini style
+
+When a chat thread in the Dashboard or sidepanel has no messages (including a draft new chat or an existing empty session), the chat pane SHALL vertically center the greeting prompt and pill `Composer` at the center height of the viewport. Once messages exist in the thread, the chat pane SHALL display the scrollable transcript above the bottom-pinned `Composer`.
+
+#### Scenario: Empty thread centers the composer vertically
+- **GIVEN** the user opens a blank new chat or an existing thread with no messages in the Dashboard or sidepanel
+- **WHEN** the chat pane renders
+- **THEN** the prompt heading and pill `Composer` are centered vertically within the chat pane instead of pinned to the bottom edge
+
+#### Scenario: Sending a message transitions to transcript with bottom-pinned composer
+- **GIVEN** an empty thread with the vertically centered composer
+- **WHEN** the user sends a message and transcript items appear
+- **THEN** the transcript occupies the scrollable main area and the pill `Composer` anchors to the bottom of the chat pane

@@ -24,6 +24,10 @@ export const router = createHashRouter([
 				element: <ChatsPage />,
 			},
 			{
+				path: routePaths.newChat,
+				element: <ChatPage />,
+			},
+			{
 				path: routePaths.chat,
 				element: <ChatPage />,
 			},

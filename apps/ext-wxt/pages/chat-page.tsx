@@ -1,28 +1,46 @@
 import ChatIcon from "@mui/icons-material/Chat";
 import Button from "@mui/material/Button";
-import { useEffect, useState } from "react";
-import { useNavigate, useParams } from "react-router";
+import { useEffect, useRef, useState } from "react";
+import { useLocation, useNavigate, useParams } from "react-router";
 import { EmptyState } from "@/components/elements/empty-state";
 import { ChatThreadScreen } from "@/components/screens/chat-thread-screen";
 import { useAgentSessions, useAgentThread } from "@/hooks/use-agent";
-import { hrefs } from "@/routes/paths";
+import { hrefs, routePaths } from "@/routes/paths";
 import { openDashboard } from "@/utils/open-dashboard";
 
 /**
- * One chat thread. Serves both `/` (opening the newest session, creating one if
- * there is none) and `/chats/:sessionId`.
+ * One chat thread. Serves `/` (resuming the newest session when history exists,
+ * or showing a blank draft composer when none exists), `/chats/new` (explicit
+ * blank draft composer), and `/chats/:sessionId`.
  */
 export const ChatPage = () => {
+	const { pathname } = useLocation();
 	const { sessionId } = useParams();
 	const navigate = useNavigate();
-	const { sessions, createSession } = useAgentSessions();
-	const { session, items, typing, hydrated, error, sendMessage, cancel } =
-		useAgentThread(sessionId);
+	const {
+		sessions,
+		error: sessionsError,
+		startSessionWithMessage,
+	} = useAgentSessions();
+	const {
+		session,
+		items,
+		typing,
+		hydrated,
+		error: threadError,
+		sendMessage,
+		cancel,
+	} = useAgentThread(sessionId);
 	const [draft, setDraft] = useState("");
+	const [starting, setStarting] = useState(false);
+	const [startError, setStartError] = useState<string>();
+	const startingRef = useRef(false);
 
-	// Wait for `sessions` so a duplicate isn't created before the first read.
+	const isExplicitNewChat = pathname === routePaths.newChat;
+
+	// Resume the newest session when opening the sidepanel at `/` with existing history.
 	useEffect(() => {
-		if (sessionId || !sessions) {
+		if (sessionId || isExplicitNewChat || !sessions || sessions.length === 0) {
 			return;
 		}
 		const newest = [
@@ -32,21 +50,69 @@ export const ChatPage = () => {
 			void navigate(hrefs.chat(newest.sessionId).slice(1), {
 				replace: true,
 			});
-			return;
 		}
-		void createSession().then((created) =>
-			navigate(hrefs.chat(created.sessionId).slice(1), {
-				replace: true,
-			}),
-		);
 	}, [
 		sessionId,
+		isExplicitNewChat,
 		sessions,
-		createSession,
 		navigate,
 	]);
 
-	if (!(session || hydrated)) {
+	useEffect(() => {
+		if (sessionId) {
+			setStartError(undefined);
+		}
+	}, [
+		sessionId,
+	]);
+
+	const handleDraftChange = (next: string) => {
+		setStartError(undefined);
+		setDraft(next);
+	};
+
+	const handleSend = () => {
+		const content = draft;
+		if (!content.trim()) {
+			return;
+		}
+		if (sessionId) {
+			setDraft("");
+			void sendMessage(content);
+			return;
+		}
+		if (startingRef.current) {
+			return;
+		}
+		startingRef.current = true;
+		setStarting(true);
+		setStartError(undefined);
+		setDraft("");
+		void startSessionWithMessage(content)
+			.then((created) => {
+				if (created) {
+					void navigate(hrefs.chat(created.sessionId).slice(1), {
+						replace: true,
+					});
+				}
+			})
+			.catch((cause) => {
+				setDraft(content);
+				setStartError(cause instanceof Error ? cause.message : String(cause));
+			})
+			.finally(() => {
+				startingRef.current = false;
+				setStarting(false);
+			});
+	};
+
+	const loadingHome =
+		!sessionId &&
+		!isExplicitNewChat &&
+		(sessions === undefined || sessions.length > 0);
+	const loadingSession = Boolean(sessionId) && !hydrated;
+
+	if (loadingHome || loadingSession) {
 		return (
 			<EmptyState
 				icon={<ChatIcon fontSize="inherit" />}
@@ -55,7 +121,7 @@ export const ChatPage = () => {
 		);
 	}
 
-	if (!session) {
+	if (sessionId && !session) {
 		return (
 			<EmptyState
 				icon={<ChatIcon fontSize="inherit" />}
@@ -65,11 +131,9 @@ export const ChatPage = () => {
 					<Button
 						size="small"
 						onClick={() => {
-							void createSession().then((created) =>
-								navigate(hrefs.chat(created.sessionId).slice(1), {
-									replace: true,
-								}),
-							);
+							void navigate(routePaths.newChat, {
+								replace: true,
+							});
 						}}
 					>
 						Start a new chat
@@ -82,22 +146,19 @@ export const ChatPage = () => {
 	return (
 		<ChatThreadScreen
 			session={session}
-			items={items}
-			typing={typing}
+			items={sessionId ? items : []}
+			typing={sessionId ? typing : false}
 			// Tool detail rows start collapsed; expansion is local to the row.
 			expandedToolIds={[]}
 			draft={draft}
+			composerDisabled={starting}
 			chatsHref={hrefs.chats}
 			onOpenDashboard={() => {
 				void openDashboard();
 			}}
-			error={error}
-			onDraftChange={setDraft}
-			onSend={() => {
-				const content = draft;
-				setDraft("");
-				void sendMessage(content);
-			}}
+			error={startError ?? threadError ?? sessionsError}
+			onDraftChange={handleDraftChange}
+			onSend={handleSend}
 			onStop={() => {
 				void cancel();
 			}}
