@@ -1,3 +1,13 @@
+import {
+	playClickAnimationAdvance,
+	playClickAnimationOnElement,
+	playScanAnimation,
+	playScanAnimationAdvance,
+} from "@mcp-browser-kit/extension-driven-browser-driver/utils/animation-tools";
+import {
+	OVERLAY_ROOT_ID,
+	showHumanHintOverlay,
+} from "@mcp-browser-kit/extension-driven-browser-driver/utils/human-hint-overlay";
 import Box from "@mui/material/Box";
 import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
@@ -7,16 +17,6 @@ import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import type { Meta, StoryObj } from "@storybook/react-vite";
 import { useEffect, useRef, useState } from "react";
-import {
-	playClickAnimationAdvance,
-	playClickAnimationOnElement,
-	playScanAnimation,
-	playScanAnimationAdvance,
-} from "../src/utils/animation-tools";
-import {
-	OVERLAY_ROOT_ID,
-	showHumanHintOverlay,
-} from "../src/utils/human-hint-overlay";
 
 const removeHumanHint = () => {
 	document.getElementById(OVERLAY_ROOT_ID)?.remove();
@@ -539,7 +539,7 @@ const HumanHintDemo = ({ humanMessage }: HumanHintDemoProps) => {
 };
 
 const meta = {
-	title: "browser-driver/ToolAnimations",
+	title: "ext-wxt/screens/ToolAnimations",
 	component: ToolAnimationsPlayground,
 	parameters: {
 		layout: "padded",

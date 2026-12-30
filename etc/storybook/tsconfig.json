@@ -43,6 +43,12 @@
 			"@mcp-browser-kit/driven-feature-flags/*": [
 				"../../packages/driven-feature-flags/src/*"
 			],
+			"@mcp-browser-kit/extension-driven-browser-driver": [
+				"../../packages/extension-driven-browser-driver/src/index.ts"
+			],
+			"@mcp-browser-kit/extension-driven-browser-driver/*": [
+				"../../packages/extension-driven-browser-driver/src/*"
+			],
 			"@mcp-browser-kit/extension-driven-llm-provider": [
 				"../../packages/extension-driven-llm-provider/src/index.ts"
 			],
@@ -87,6 +93,9 @@
 		},
 		{
 			"path": "../../packages/driven-feature-flags"
+		},
+		{
+			"path": "../../packages/extension-driven-browser-driver"
 		},
 		{
 			"path": "../../packages/extension-driven-llm-provider"

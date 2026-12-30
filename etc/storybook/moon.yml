@@ -15,6 +15,7 @@ dependsOn:
 - core-feature-flags
 - core-utils
 - driven-feature-flags
+- extension-driven-browser-driver
 - extension-driven-llm-provider
 - types
 - ui-lib
