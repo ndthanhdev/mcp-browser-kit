@@ -22,6 +22,8 @@
 	],
 	"compilerOptions": {
 		"outDir": "../../.moon/cache/types/packages/extension-driven-browser-driver",
+		"moduleResolution": "bundler",
+		"jsx": "react-jsx",
 		"lib": [
 			"dom",
 			"ESNext",
