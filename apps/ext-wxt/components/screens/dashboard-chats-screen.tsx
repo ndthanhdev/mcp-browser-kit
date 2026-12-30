@@ -87,51 +87,70 @@ export const DashboardChatsScreen = ({
 						}
 					/>
 				</>
-			) : isEmptyThread ? (
-				<Box
-					sx={{
-						flex: 1,
-						minHeight: 0,
-						display: "flex",
-						flexDirection: "column",
-						justifyContent: "center",
-						alignItems: "center",
-						px: 1.5,
-						pb: 4,
-					}}
-				>
-					<Stack
-						spacing={2.5}
+			) : (
+				<>
+					<Box
 						sx={{
-							width: "100%",
-							maxWidth: CHAT_CONTENT_MAX_WIDTH,
+							flex: 1,
+							minHeight: 0,
+							display: "flex",
+							flexDirection: "column",
+							justifyContent: isEmptyThread ? "flex-end" : "flex-start",
+							overflow: "hidden",
 						}}
 					>
-						<Stack
-							spacing={0.5}
-							sx={{
-								textAlign: "center",
-								px: 1.5,
-							}}
-						>
-							<Typography
-								variant="h5"
+						{isEmptyThread ? (
+							<Stack
+								spacing={0.5}
 								sx={{
-									fontWeight: 500,
+									width: "100%",
+									maxWidth: CHAT_CONTENT_MAX_WIDTH,
+									mx: "auto",
+									textAlign: "center",
+									px: 3,
+									pb: 2.5,
 								}}
 							>
-								Ask the agent to do something
-							</Typography>
-							<Typography variant="body2" color="text.secondary">
-								It can read the page, click elements and fill in forms on your
-								behalf.
-							</Typography>
-						</Stack>
+								<Typography
+									variant="h5"
+									sx={{
+										fontWeight: 500,
+									}}
+								>
+									Ask the agent to do something
+								</Typography>
+								<Typography variant="body2" color="text.secondary">
+									It can read the page, click elements and fill in forms on your
+									behalf.
+								</Typography>
+							</Stack>
+						) : (
+							<MessageList
+								items={items}
+								typing={typing}
+								expandedToolIds={expandedToolIds}
+								maxWidth={CHAT_CONTENT_MAX_WIDTH}
+							/>
+						)}
+					</Box>
 
+					<Box
+						sx={(theme) => ({
+							width: "100%",
+							maxWidth: CHAT_CONTENT_MAX_WIDTH,
+							mx: "auto",
+							pb: isEmptyThread ? 0 : 0.5,
+							transition: theme.transitions.create("padding-bottom", {
+								duration: theme.transitions.duration.standard,
+								easing: theme.transitions.easing.easeInOut,
+							}),
+						})}
+					>
 						{error ? (
 							<Box
 								sx={{
 									px: 1.5,
+									pb: 0.5,
 								}}
 							>
 								<Alert severity="error">{error}</Alert>
@@ -139,6 +158,7 @@ export const DashboardChatsScreen = ({
 						) : null}
 
 						<Composer
+							expanded={isEmptyThread}
 							running={activeSession?.status === "running"}
 							disabled={composerDisabled}
 							draft={draft}
@@ -146,54 +166,21 @@ export const DashboardChatsScreen = ({
 							onSend={onSend}
 							onStop={onStop}
 						/>
-					</Stack>
-				</Box>
-			) : (
-				<>
+					</Box>
+
 					<Box
-						sx={{
-							flex: 1,
-							display: "flex",
-							flexDirection: "column",
+						aria-hidden
+						sx={(theme) => ({
+							flexGrow: isEmptyThread ? 1.15 : 0,
+							flexShrink: 1,
+							flexBasis: 0,
 							minHeight: 0,
-						}}
-					>
-						<MessageList
-							items={items}
-							typing={typing}
-							expandedToolIds={expandedToolIds}
-							maxWidth={CHAT_CONTENT_MAX_WIDTH}
-						/>
-					</Box>
-					{error ? (
-						<Box
-							sx={{
-								width: "100%",
-								maxWidth: CHAT_CONTENT_MAX_WIDTH,
-								mx: "auto",
-								px: 1.5,
-							}}
-						>
-							<Alert severity="error">{error}</Alert>
-						</Box>
-					) : null}
-					<Box
-						sx={{
-							width: "100%",
-							maxWidth: CHAT_CONTENT_MAX_WIDTH,
-							mx: "auto",
-							pb: 0.5,
-						}}
-					>
-						<Composer
-							running={activeSession?.status === "running"}
-							disabled={composerDisabled}
-							draft={draft}
-							onDraftChange={onDraftChange}
-							onSend={onSend}
-							onStop={onStop}
-						/>
-					</Box>
+							transition: theme.transitions.create("flex-grow", {
+								duration: theme.transitions.duration.standard,
+								easing: theme.transitions.easing.easeInOut,
+							}),
+						})}
+					/>
 				</>
 			)}
 		</Box>

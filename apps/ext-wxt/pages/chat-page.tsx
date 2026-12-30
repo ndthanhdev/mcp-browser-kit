@@ -35,6 +35,7 @@ export const ChatPage = () => {
 	const [starting, setStarting] = useState(false);
 	const [startError, setStartError] = useState<string>();
 	const startingRef = useRef(false);
+	const pendingSessionIdRef = useRef<string | undefined>(undefined);
 
 	const isExplicitNewChat = pathname === routePaths.newChat;
 
@@ -62,8 +63,15 @@ export const ChatPage = () => {
 		if (sessionId) {
 			setStartError(undefined);
 		}
+		if (
+			pendingSessionIdRef.current &&
+			(sessionId !== pendingSessionIdRef.current || hydrated)
+		) {
+			pendingSessionIdRef.current = undefined;
+		}
 	}, [
 		sessionId,
+		hydrated,
 	]);
 
 	const handleDraftChange = (next: string) => {
@@ -91,6 +99,7 @@ export const ChatPage = () => {
 		void startSessionWithMessage(content)
 			.then((created) => {
 				if (created) {
+					pendingSessionIdRef.current = created.sessionId;
 					void navigate(hrefs.chat(created.sessionId).slice(1), {
 						replace: true,
 					});
@@ -110,7 +119,10 @@ export const ChatPage = () => {
 		!sessionId &&
 		!isExplicitNewChat &&
 		(sessions === undefined || sessions.length > 0);
-	const loadingSession = Boolean(sessionId) && !hydrated;
+	const isHydratingCreated = Boolean(
+		sessionId && sessionId === pendingSessionIdRef.current && !hydrated,
+	);
+	const loadingSession = Boolean(sessionId) && !hydrated && !isHydratingCreated;
 
 	if (loadingHome || loadingSession) {
 		return (
@@ -121,7 +133,7 @@ export const ChatPage = () => {
 		);
 	}
 
-	if (sessionId && !session) {
+	if (sessionId && hydrated && !session) {
 		return (
 			<EmptyState
 				icon={<ChatIcon fontSize="inherit" />}

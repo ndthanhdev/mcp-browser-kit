@@ -28,6 +28,7 @@ export const DashboardChatsPage = () => {
 	const [starting, setStarting] = useState(false);
 	const [startError, setStartError] = useState<string>();
 	const startingRef = useRef(false);
+	const pendingSessionIdRef = useRef<string | undefined>(undefined);
 
 	const draftKey = sessionId ?? NEW_CHAT_DRAFT_KEY;
 	const draft = draftsBySession[draftKey] ?? "";
@@ -36,8 +37,15 @@ export const DashboardChatsPage = () => {
 		if (sessionId) {
 			setStartError(undefined);
 		}
+		if (
+			pendingSessionIdRef.current &&
+			(sessionId !== pendingSessionIdRef.current || hydrated)
+		) {
+			pendingSessionIdRef.current = undefined;
+		}
 	}, [
 		sessionId,
+		hydrated,
 	]);
 
 	const setCurrentDraft = (next: string) => {
@@ -73,6 +81,7 @@ export const DashboardChatsPage = () => {
 		void startSessionWithMessage(content)
 			.then((created) => {
 				if (created) {
+					pendingSessionIdRef.current = created.sessionId;
 					void navigate(dashboardHrefs.chat(created.sessionId).slice(1), {
 						replace: true,
 					});
@@ -91,7 +100,10 @@ export const DashboardChatsPage = () => {
 			});
 	};
 
-	const loading = Boolean(sessionId) && !hydrated;
+	const isHydratingCreated = Boolean(
+		sessionId && sessionId === pendingSessionIdRef.current && !hydrated,
+	);
+	const loading = Boolean(sessionId) && !hydrated && !isHydratingCreated;
 	const sessionMissing = Boolean(sessionId) && hydrated && !session;
 
 	return (

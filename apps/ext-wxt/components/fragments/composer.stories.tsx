@@ -25,6 +25,13 @@ type Story = StoryObj<typeof meta>;
 /** Send stays disabled until there is something to send. */
 export const Empty: Story = {};
 
+/** Expanded Gemini-style hero composer shown on empty threads. */
+export const Expanded: Story = {
+	args: {
+		expanded: true,
+	},
+};
+
 export const WithDraft: Story = {
 	args: {
 		draft: "Open the pricing page and compare the plans.",

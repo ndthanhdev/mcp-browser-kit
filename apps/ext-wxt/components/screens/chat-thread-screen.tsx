@@ -91,92 +91,83 @@ export const ChatThreadScreen = ({
 				</Toolbar>
 			</AppBar>
 
-			{isEmptyThread ? (
-				<Box
-					sx={{
-						flex: 1,
-						minHeight: 0,
-						display: "flex",
-						flexDirection: "column",
-						justifyContent: "center",
-						pb: 3,
-					}}
-				>
-					<Stack spacing={2}>
-						<Stack
-							spacing={0.5}
-							sx={{
-								textAlign: "center",
-								px: 2.5,
-							}}
-						>
-							<Typography
-								variant="h6"
-								sx={{
-									fontWeight: 500,
-								}}
-							>
-								Ask the agent to do something
-							</Typography>
-							<Typography variant="body2" color="text.secondary">
-								It can read the page, click elements and fill in forms on your
-								behalf.
-							</Typography>
-						</Stack>
-
-						{error ? (
-							<Box
-								sx={{
-									px: 1.5,
-								}}
-							>
-								<Alert severity="error">{error}</Alert>
-							</Box>
-						) : null}
-
-						<Composer
-							running={session?.status === "running"}
-							disabled={composerDisabled}
-							draft={draft}
-							onDraftChange={onDraftChange}
-							onSend={onSend}
-							onStop={onStop}
-						/>
-					</Stack>
-				</Box>
-			) : (
-				<>
-					<Box
+			<Box
+				sx={{
+					flex: 1,
+					minHeight: 0,
+					display: "flex",
+					flexDirection: "column",
+					justifyContent: isEmptyThread ? "flex-end" : "flex-start",
+					overflow: "hidden",
+				}}
+			>
+				{isEmptyThread ? (
+					<Stack
+						spacing={0.5}
 						sx={{
-							flex: 1,
-							display: "flex",
-							flexDirection: "column",
-							minHeight: 0,
+							textAlign: "center",
+							px: 2.5,
+							pb: 2,
 						}}
 					>
-						<MessageList
-							items={items}
-							typing={typing}
-							expandedToolIds={expandedToolIds}
-						/>
-					</Box>
-
-					{error ? (
-						<Alert severity="error" square>
-							{error}
-						</Alert>
-					) : null}
-
-					<Composer
-						running={session?.status === "running"}
-						disabled={composerDisabled}
-						draft={draft}
-						onDraftChange={onDraftChange}
-						onSend={onSend}
-						onStop={onStop}
+						<Typography
+							variant="h6"
+							sx={{
+								fontWeight: 500,
+							}}
+						>
+							Ask the agent to do something
+						</Typography>
+						<Typography variant="body2" color="text.secondary">
+							It can read the page, click elements and fill in forms on your
+							behalf.
+						</Typography>
+					</Stack>
+				) : (
+					<MessageList
+						items={items}
+						typing={typing}
+						expandedToolIds={expandedToolIds}
 					/>
-				</>
-			)}
+				)}
+			</Box>
+
+			<Box>
+				{error ? (
+					<Box
+						sx={{
+							px: 1.5,
+							pb: 0.5,
+						}}
+					>
+						<Alert severity="error">{error}</Alert>
+					</Box>
+				) : null}
+
+				<Composer
+					expanded={isEmptyThread}
+					running={session?.status === "running"}
+					disabled={composerDisabled}
+					draft={draft}
+					onDraftChange={onDraftChange}
+					onSend={onSend}
+					onStop={onStop}
+				/>
+			</Box>
+
+			<Box
+				aria-hidden
+				sx={(theme) => ({
+					flexGrow: isEmptyThread ? 1.15 : 0,
+					flexShrink: 1,
+					flexBasis: 0,
+					minHeight: 0,
+					transition: theme.transitions.create("flex-grow", {
+						duration: theme.transitions.duration.standard,
+						easing: theme.transitions.easing.easeInOut,
+					}),
+				})}
+			/>
 		</>
 	);
 };

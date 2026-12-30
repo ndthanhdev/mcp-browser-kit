@@ -3,6 +3,7 @@ import StopIcon from "@mui/icons-material/Stop";
 import Box from "@mui/material/Box";
 import IconButton from "@mui/material/IconButton";
 import InputBase from "@mui/material/InputBase";
+import { useRef } from "react";
 
 export interface ComposerProps {
 	/** A turn is in flight: the composer offers Stop instead of Send. */
@@ -14,9 +15,11 @@ export interface ComposerProps {
 	onStop: () => void;
 	/** No session yet, or the agent is unreachable. */
 	disabled?: boolean;
+	/** Taller Gemini-style hero height for empty threads; smoothly contracts when active. */
+	expanded?: boolean;
 }
 
-/** Bottom-pinned pill composer with embedded send/stop action for the open thread. */
+/** Pill composer with embedded send/stop action for empty and active threads. */
 export const Composer = ({
 	running,
 	draft,
@@ -24,8 +27,11 @@ export const Composer = ({
 	onSend,
 	onStop,
 	disabled = false,
+	expanded = false,
 }: ComposerProps) => {
+	const inputRef = useRef<HTMLTextAreaElement | HTMLInputElement>(null);
 	const canSend = !(running || disabled) && draft.trim().length > 0;
+	const inputDisabled = running || disabled;
 
 	return (
 		<Box
@@ -35,39 +41,68 @@ export const Composer = ({
 			}}
 		>
 			<Box
-				sx={(theme) => ({
-					display: "flex",
-					alignItems: "flex-end",
-					gap: 0.75,
-					pl: 2,
-					pr: 0.75,
-					py: 0.75,
-					borderRadius: "24px",
-					border: 1,
-					borderColor: "divider",
-					bgcolor: "background.paper",
-					transition: theme.transitions.create(
-						[
-							"border-color",
-							"box-shadow",
-						],
-						{
-							duration: theme.transitions.duration.shortest,
+				onClick={(event) => {
+					if (
+						!inputDisabled &&
+						!(
+							event.target instanceof HTMLElement &&
+							event.target.closest("button")
+						)
+					) {
+						inputRef.current?.focus();
+					}
+				}}
+				sx={(theme) => {
+					const textPrimary =
+						theme.vars?.palette.text.primary ?? theme.palette.text.primary;
+					const primaryMain =
+						theme.vars?.palette.primary.main ?? theme.palette.primary.main;
+					const expandedShadow = `0 4px 20px color-mix(in srgb, ${textPrimary} 8%, transparent)`;
+
+					return {
+						display: "flex",
+						alignItems: "stretch",
+						gap: 1,
+						minHeight: expanded ? 112 : 60,
+						pl: 2.5,
+						pr: 1.25,
+						pt: expanded ? 1.75 : 1.25,
+						pb: 1.25,
+						borderRadius: "28px",
+						border: 1,
+						borderColor: "divider",
+						bgcolor: "background.paper",
+						boxShadow: expanded ? expandedShadow : "none",
+						cursor: inputDisabled ? "default" : "text",
+						transition: theme.transitions.create(
+							[
+								"min-height",
+								"padding-top",
+								"border-color",
+								"box-shadow",
+							],
+							{
+								duration: theme.transitions.duration.standard,
+								easing: theme.transitions.easing.easeInOut,
+							},
+						),
+						"&:focus-within": {
+							borderColor: "primary.main",
+							boxShadow: expanded
+								? `0 0 0 1px ${primaryMain}, ${expandedShadow}`
+								: `0 0 0 1px ${primaryMain}`,
 						},
-					),
-					"&:focus-within": {
-						borderColor: "primary.main",
-						boxShadow: `0 0 0 1px ${theme.vars?.palette.primary.main ?? theme.palette.primary.main}`,
-					},
-				})}
+					};
+				}}
 			>
 				<InputBase
+					inputRef={inputRef}
 					fullWidth
 					multiline
-					maxRows={6}
+					maxRows={8}
 					value={draft}
 					placeholder={running ? "Agent is working…" : "Message the agent"}
-					disabled={running || disabled}
+					disabled={inputDisabled}
 					inputProps={{
 						"aria-label": "Message the agent",
 					}}
@@ -81,8 +116,10 @@ export const Composer = ({
 						}
 					}}
 					sx={{
-						py: 0.5,
-						fontSize: "1rem",
+						flex: 1,
+						alignSelf: "flex-start",
+						py: 0.85,
+						fontSize: "1.0625rem",
 						lineHeight: 1.55,
 					}}
 				/>
@@ -92,8 +129,9 @@ export const Composer = ({
 						aria-label="Stop"
 						onClick={onStop}
 						sx={{
-							width: 34,
-							height: 34,
+							alignSelf: "flex-end",
+							width: 40,
+							height: 40,
 							flexShrink: 0,
 							bgcolor: "error.main",
 							color: "error.contrastText",
@@ -104,7 +142,7 @@ export const Composer = ({
 					>
 						<StopIcon
 							sx={{
-								fontSize: 18,
+								fontSize: 20,
 							}}
 						/>
 					</IconButton>
@@ -115,8 +153,9 @@ export const Composer = ({
 						aria-label="Send"
 						onClick={onSend}
 						sx={{
-							width: 34,
-							height: 34,
+							alignSelf: "flex-end",
+							width: 40,
+							height: 40,
 							flexShrink: 0,
 							bgcolor: "primary.main",
 							color: "primary.contrastText",
@@ -131,7 +170,7 @@ export const Composer = ({
 					>
 						<SendIcon
 							sx={{
-								fontSize: 18,
+								fontSize: 20,
 							}}
 						/>
 					</IconButton>
