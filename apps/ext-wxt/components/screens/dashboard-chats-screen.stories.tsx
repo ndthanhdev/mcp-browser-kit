@@ -18,7 +18,6 @@ const meta = {
 	],
 	args: {
 		activeSession: sessionsFixture[1],
-		hasSessions: true,
 		items: conversationFixture,
 		typing: false,
 		expandedToolIds: [],
@@ -34,18 +33,18 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-export const Empty: Story = {
+/** Blank new-chat composer centered vertically in Gemini style. */
+export const NewChat: Story = {
 	args: {
 		activeSession: undefined,
-		hasSessions: false,
 		items: [],
 	},
 };
 
-export const NoSelection: Story = {
+export const SessionMissing: Story = {
 	args: {
 		activeSession: undefined,
-		hasSessions: true,
+		sessionMissing: true,
 		items: [],
 	},
 };

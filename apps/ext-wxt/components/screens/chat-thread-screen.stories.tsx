@@ -33,12 +33,10 @@ export default meta;
 
 type Story = StoryObj<typeof meta>;
 
-/** A brand-new chat, before the first message. */
+/** A brand-new draft chat before the first message, with centered composer. */
 export const NewChat: Story = {
 	args: {
-		session: sessionFixture({
-			title: undefined,
-		}),
+		session: undefined,
 		items: [],
 	},
 };

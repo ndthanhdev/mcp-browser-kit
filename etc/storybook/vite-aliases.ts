@@ -38,6 +38,17 @@ export const storybookAliases: Record<string, string> = {
 	"@mcp-browser-kit/core-extension": fromRoot(
 		"packages/core-extension/src/index.ts",
 	),
+	"@mcp-browser-kit/extension-driven-browser-driver/utils/animation-tools":
+		fromRoot(
+			"packages/extension-driven-browser-driver/src/utils/animation-tools.ts",
+		),
+	"@mcp-browser-kit/extension-driven-browser-driver/utils/human-hint-overlay":
+		fromRoot(
+			"packages/extension-driven-browser-driver/src/utils/human-hint-overlay.ts",
+		),
+	"@mcp-browser-kit/extension-driven-browser-driver": fromRoot(
+		"packages/extension-driven-browser-driver/src/index.ts",
+	),
 	"@mcp-browser-kit/extension-driven-llm-provider": fromRoot(
 		"packages/extension-driven-llm-provider/src/index.ts",
 	),

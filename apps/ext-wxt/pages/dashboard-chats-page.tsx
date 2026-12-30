@@ -1,20 +1,23 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 import { DashboardChatsScreen } from "@/components/screens/dashboard-chats-screen";
 import { useAgentThread } from "@/hooks/use-agent";
 import { useDashboardOutletContext } from "@/routes/dashboard-layout";
-import { dashboardHrefs } from "@/routes/dashboard-paths";
+import { dashboardHrefs, dashboardRoutePaths } from "@/routes/dashboard-paths";
+
+const NEW_CHAT_DRAFT_KEY = "__new__";
 
 /** Interactive Dashboard chat thread page backed by persistent agent sessions. */
 export const DashboardChatsPage = () => {
 	const { sessionId } = useParams();
 	const navigate = useNavigate();
-	const { sessions, sessionsError, createSession } =
+	const { sessionsError, startSessionWithMessage } =
 		useDashboardOutletContext();
 	const {
 		session,
 		items,
 		typing,
+		hydrated,
 		error: threadError,
 		sendMessage,
 		cancel,
@@ -22,60 +25,101 @@ export const DashboardChatsPage = () => {
 	const [draftsBySession, setDraftsBySession] = useState<
 		Record<string, string>
 	>({});
-	const draft = sessionId ? (draftsBySession[sessionId] ?? "") : "";
+	const [starting, setStarting] = useState(false);
+	const [startError, setStartError] = useState<string>();
+	const startingRef = useRef(false);
+	const pendingSessionIdRef = useRef<string | undefined>(undefined);
 
-	// When landing on `/chats` with existing history, select the newest chat
-	// without auto-creating an empty session.
+	const draftKey = sessionId ?? NEW_CHAT_DRAFT_KEY;
+	const draft = draftsBySession[draftKey] ?? "";
+
 	useEffect(() => {
-		if (sessionId || !sessions || sessions.length === 0) {
-			return;
+		if (sessionId) {
+			setStartError(undefined);
 		}
-		const newest = [
-			...sessions,
-		].sort((a, b) => b.updatedAt - a.updatedAt)[0];
-		if (newest) {
-			void navigate(dashboardHrefs.chat(newest.sessionId).slice(1), {
-				replace: true,
-			});
+		if (
+			pendingSessionIdRef.current &&
+			(sessionId !== pendingSessionIdRef.current || hydrated)
+		) {
+			pendingSessionIdRef.current = undefined;
 		}
 	}, [
 		sessionId,
-		sessions,
-		navigate,
+		hydrated,
 	]);
 
 	const setCurrentDraft = (next: string) => {
-		if (!sessionId) {
-			return;
-		}
+		setStartError(undefined);
 		setDraftsBySession((current) => ({
 			...current,
-			[sessionId]: next,
+			[draftKey]: next,
 		}));
 	};
 
 	const handleNewConversation = () => {
-		void createSession().then((created) =>
-			navigate(dashboardHrefs.chat(created.sessionId).slice(1)),
-		);
+		setStartError(undefined);
+		void navigate(dashboardRoutePaths.chats);
 	};
+
+	const handleSend = () => {
+		const content = draft;
+		if (!content.trim()) {
+			return;
+		}
+		if (sessionId) {
+			setCurrentDraft("");
+			void sendMessage(content);
+			return;
+		}
+		if (startingRef.current) {
+			return;
+		}
+		startingRef.current = true;
+		setStarting(true);
+		setStartError(undefined);
+		setCurrentDraft("");
+		void startSessionWithMessage(content)
+			.then((created) => {
+				if (created) {
+					pendingSessionIdRef.current = created.sessionId;
+					void navigate(dashboardHrefs.chat(created.sessionId).slice(1), {
+						replace: true,
+					});
+				}
+			})
+			.catch((cause) => {
+				setDraftsBySession((current) => ({
+					...current,
+					[NEW_CHAT_DRAFT_KEY]: content,
+				}));
+				setStartError(cause instanceof Error ? cause.message : String(cause));
+			})
+			.finally(() => {
+				startingRef.current = false;
+				setStarting(false);
+			});
+	};
+
+	const isHydratingCreated = Boolean(
+		sessionId && sessionId === pendingSessionIdRef.current && !hydrated,
+	);
+	const loading = Boolean(sessionId) && !hydrated && !isHydratingCreated;
+	const sessionMissing = Boolean(sessionId) && hydrated && !session;
 
 	return (
 		<DashboardChatsScreen
-			activeSession={sessionId ? session : undefined}
-			hasSessions={(sessions?.length ?? 0) > 0}
+			activeSession={session}
+			loading={loading}
+			sessionMissing={sessionMissing}
 			items={sessionId ? items : []}
 			typing={sessionId ? typing : false}
 			expandedToolIds={[]}
 			draft={draft}
-			error={threadError ?? sessionsError}
+			composerDisabled={starting}
+			error={startError ?? threadError ?? sessionsError}
 			onNewConversation={handleNewConversation}
 			onDraftChange={setCurrentDraft}
-			onSend={() => {
-				const content = draft;
-				setCurrentDraft("");
-				void sendMessage(content);
-			}}
+			onSend={handleSend}
 			onStop={() => {
 				void cancel();
 			}}

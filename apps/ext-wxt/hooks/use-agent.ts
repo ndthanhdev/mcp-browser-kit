@@ -5,6 +5,7 @@ import type {
 import { AgentRpcClient } from "@mcp-browser-kit/extension-driving-agent-rpc";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import type { ThreadItem } from "@/types/thread-item";
+import { startSessionWithMessage as startSessionWithMessageClient } from "@/utils/start-session";
 import {
 	applyAgentEvent,
 	buildThread,
@@ -67,6 +68,19 @@ export const useAgentSessions = () => {
 		refresh,
 	]);
 
+	const startSessionWithMessage = useCallback(
+		async (content: string) => {
+			const session = await startSessionWithMessageClient(content, client);
+			if (session) {
+				await refresh();
+			}
+			return session;
+		},
+		[
+			refresh,
+		],
+	);
+
 	const deleteSession = useCallback(
 		async (sessionId: string) => {
 			await client.endSession(sessionId);
@@ -82,6 +96,7 @@ export const useAgentSessions = () => {
 		sessions,
 		error,
 		createSession,
+		startSessionWithMessage,
 		deleteSession,
 		refresh,
 	};
@@ -92,37 +107,70 @@ export const useAgentThread = (sessionId: string | undefined) => {
 	const [session, setSession] = useState<AgentSession>();
 	const [thread, setThread] = useState<ThreadState>(emptyThread);
 	const [error, setError] = useState<string>();
-	const [hydrated, setHydrated] = useState(false);
+	const [hydration, setHydration] = useState<{
+		done: boolean;
+		sessionId: string | undefined;
+	}>({
+		done: false,
+		sessionId: undefined,
+	});
 
-	const hydrate = useCallback(async () => {
-		if (!sessionId) {
-			// Nothing to hydrate at `/`, but this still counts as settled.
-			setSession(undefined);
-			setThread(emptyThread());
-			setError(undefined);
-			setHydrated(true);
-			return;
-		}
-		setHydrated(false);
-		try {
-			const [history, current] = await Promise.all([
-				client.getHistory(sessionId),
-				client.getSession(sessionId),
-			]);
-			setThread(buildThread(history));
-			setSession(current);
-			setError(undefined);
-		} catch (cause) {
-			setError(cause instanceof Error ? cause.message : String(cause));
-		} finally {
-			setHydrated(true);
-		}
-	}, [
-		sessionId,
-	]);
+	const hydrate = useCallback(
+		async (isCancelled: () => boolean = () => false) => {
+			if (!sessionId) {
+				if (isCancelled()) {
+					return;
+				}
+				// Nothing to hydrate in draft mode, but this still counts as settled.
+				setSession(undefined);
+				setThread(emptyThread());
+				setError(undefined);
+				setHydration({
+					done: true,
+					sessionId: undefined,
+				});
+				return;
+			}
+			setHydration({
+				done: false,
+				sessionId,
+			});
+			try {
+				const [history, current] = await Promise.all([
+					client.getHistory(sessionId),
+					client.getSession(sessionId),
+				]);
+				if (isCancelled()) {
+					return;
+				}
+				setThread(buildThread(history));
+				setSession(current);
+				setError(undefined);
+			} catch (cause) {
+				if (isCancelled()) {
+					return;
+				}
+				setError(cause instanceof Error ? cause.message : String(cause));
+			} finally {
+				if (!isCancelled()) {
+					setHydration({
+						done: true,
+						sessionId,
+					});
+				}
+			}
+		},
+		[
+			sessionId,
+		],
+	);
 
 	useEffect(() => {
-		void hydrate();
+		let cancelled = false;
+		void hydrate(() => cancelled);
+		return () => {
+			cancelled = true;
+		};
 	}, [
 		hydrate,
 	]);
@@ -131,6 +179,7 @@ export const useAgentThread = (sessionId: string | undefined) => {
 		if (!sessionId) {
 			return;
 		}
+		let cancelled = false;
 
 		const unsubscribe = client.subscribe((event: AgentProgressEvent) => {
 			if (event.sessionId !== sessionId) {
@@ -147,10 +196,11 @@ export const useAgentThread = (sessionId: string | undefined) => {
 			setThread((current) => applyAgentEvent(current, event));
 		});
 		const unsubscribeReconnect = client.onReconnect(() => {
-			void hydrate();
+			void hydrate(() => cancelled);
 		});
 
 		return () => {
+			cancelled = true;
 			unsubscribe();
 			unsubscribeReconnect();
 		};
@@ -184,20 +234,27 @@ export const useAgentThread = (sessionId: string | undefined) => {
 		sessionId,
 	]);
 
-	const items: ThreadItem[] = thread.items;
+	const currentSession =
+		sessionId !== undefined && session?.sessionId === sessionId
+			? session
+			: undefined;
+	const hydrated = hydration.done && hydration.sessionId === sessionId;
+	const items: ThreadItem[] =
+		hydration.sessionId === sessionId ? thread.items : [];
+	const currentError = hydration.sessionId === sessionId ? error : undefined;
 
 	return {
-		session,
+		session: currentSession,
 		items,
 		/** True while a turn is in flight — drives the typing indicator. */
 		typing: useMemo(
-			() => session?.status === "running",
+			() => currentSession?.status === "running",
 			[
-				session,
+				currentSession,
 			],
 		),
 		hydrated,
-		error,
+		error: currentError,
 		sendMessage,
 		cancel,
 	};

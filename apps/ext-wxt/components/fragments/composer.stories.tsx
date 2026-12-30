@@ -25,6 +25,13 @@ type Story = StoryObj<typeof meta>;
 /** Send stays disabled until there is something to send. */
 export const Empty: Story = {};
 
+/** Elevated Gemini-style single-row pill shown when centered on empty threads. */
+export const Elevated: Story = {
+	args: {
+		elevated: true,
+	},
+};
+
 export const WithDraft: Story = {
 	args: {
 		draft: "Open the pricing page and compare the plans.",

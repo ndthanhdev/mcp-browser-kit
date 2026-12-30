@@ -19,7 +19,9 @@ import { dashboardHrefs, dashboardRoutePaths } from "@/routes/dashboard-paths";
 export interface DashboardOutletContext {
 	sessions: AgentSession[] | undefined;
 	sessionsError: string | undefined;
-	createSession: () => Promise<AgentSession>;
+	startSessionWithMessage: (
+		content: string,
+	) => Promise<AgentSession | undefined>;
 	deleteSession: (sessionId: string) => Promise<void>;
 }
 
@@ -35,7 +37,7 @@ export const DashboardLayout = () => {
 	const {
 		sessions,
 		error: sessionsError,
-		createSession,
+		startSessionWithMessage,
 		deleteSession,
 	} = useAgentSessions();
 	const [collapsed, setCollapsed] = useState(false);
@@ -65,9 +67,7 @@ export const DashboardLayout = () => {
 
 	const handleNewConversation = () => {
 		setSearchOpen(false);
-		void createSession().then((created) =>
-			navigate(dashboardHrefs.chat(created.sessionId).slice(1)),
-		);
+		void navigate(dashboardRoutePaths.chats);
 	};
 
 	const handleDeleteSession = (id: string) => {
@@ -101,7 +101,7 @@ export const DashboardLayout = () => {
 	const outletContext: DashboardOutletContext = {
 		sessions,
 		sessionsError,
-		createSession,
+		startSessionWithMessage,
 		deleteSession,
 	};
 
